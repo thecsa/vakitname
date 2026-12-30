@@ -1,6 +1,6 @@
 {
-  "name": "Author Clock",
-  "short_name": "Author Clock",
+  "name": "Vakitname",
+  "short_name": "Vakitname",
   "description": "Günün her dakikasını gerçek kitap alıntılarıyla gösteren e-ink edebiyat saati.",
   "start_url": "./",
   "display": "standalone",

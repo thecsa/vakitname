@@ -1,9 +1,9 @@
 {
-  "name": "author-clock",
+  "name": "vakitname",
   "version": "5.0.0",
   "private": true,
   "type": "module",
-  "description": "Tactile wooden & brass e-ink literary clock displaying verified book quotes for every minute of the day in Turkish and English.",
+  "description": "Vakitname (Cal. 1440) v5.0.0 — Reverso brass & cotton literary chronometer with real Swiss lever escapement, displaying verified book quotes for every minute of the day in Turkish and English.",
   "scripts": {
     "dev": "vite",
     "build": "tsc --noEmit && vite build",

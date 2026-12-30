@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Verifies both English and Turkish Author Clock datasets:
+Verifies both English and Turkish Vakitname datasets:
   - Exact 1,440 minutes (00:00..23:59) present in each language
   - Every quote is non-empty, has author & title
   - Every highlight is a verbatim substring of its quote
@@ -12,7 +12,7 @@ import os
 import sys
 from collections import Counter
 
-BASE = "/home/thecsa/Projeler/author-clock"
+BASE = "/home/thecsa/Projeler/vakitname"
 ALL_MINUTES = [f"{h:02d}:{m:02d}" for h in range(24) for m in range(60)]
 
 

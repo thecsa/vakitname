@@ -13,7 +13,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 
 const BASE_URL = process.argv[2] || 'http://127.0.0.1:4173';
-const SHOTS_DIR = '/home/thecsa/Projeler/author-clock/.taste-skill/shots_v5';
+const SHOTS_DIR = '/home/thecsa/Projeler/vakitname/.taste-skill/shots_v5';
 fs.mkdirSync(SHOTS_DIR, { recursive: true });
 
 const RED = '\x1b[91m';
@@ -138,7 +138,7 @@ class CDPClient {
       const ready = await this.eval(() => {
         const q = document.getElementById('quote-text');
         const au = document.getElementById('quote-author');
-        return Boolean(window.__authorClock && q && q.textContent && au && au.textContent.trim().length > 0);
+        return Boolean(window.__vakitname && q && q.textContent && au && au.textContent.trim().length > 0);
       }).catch(() => false);
       if (ready) break;
     }
@@ -181,7 +181,7 @@ async function run() {
           e.params?.entry?.level === 'error' &&
           !String(e.params?.entry?.url || '').includes('fonts.g'))
     );
-    const state1 = await cdp.eval(() => window.__authorClock.getState());
+    const state1 = await cdp.eval(() => window.__vakitname.getState());
     check('T01_ZERO_CONSOLE_ERRORS', consoleErrors.length === 0, `errors=${consoleErrors.length} webgl=${state1.webglReady}`);
 
     const purity = await cdp.eval(() => {
@@ -233,7 +233,7 @@ async function run() {
       await new Promise((resolve) => {
         const start = performance.now();
         function sample() {
-          const st = window.__authorClock.getState();
+          const st = window.__vakitname.getState();
           const tf = document.getElementById('monolith-card').style.transform || '';
           const pull = parseFloat(getComputedStyle(btn).getPropertyValue('--crown-pull') || '0');
           samples.push({ t: Math.round(performance.now() - start), phase: st.phase, angle: st.angleDeg, pull, hasRotY: tf.includes('rotateY') });
@@ -262,7 +262,7 @@ async function run() {
     // ------------------------------------------------------------
     await new Promise((r) => setTimeout(r, 780));
     const backSettled = await cdp.eval(() => {
-      const st = window.__authorClock.getState();
+      const st = window.__vakitname.getState();
       const back = document.getElementById('face-back');
       const controls = back.querySelectorAll('.mech-switch').length;
       const liveTime = document.getElementById('back-live-time').textContent;
@@ -317,7 +317,7 @@ async function run() {
       await new Promise((resolve) => {
         const start = performance.now();
         function sample() {
-          const st = window.__authorClock.getState();
+          const st = window.__vakitname.getState();
           samples.push({
             phase: st.phase,
             angle: st.angleDeg,
@@ -353,7 +353,7 @@ async function run() {
     await cdp.eval(() => localStorage.clear());
     await cdp.goto(`${BASE_URL}/?time=14:30&theme=light&lang=tr&format=24h`, 1150);
     await cdp.eval(async () => {
-      window.__authorClock.triggerMinuteTransition();
+      window.__vakitname.triggerMinuteTransition();
       await new Promise((resolve) => {
         const start = performance.now();
         function waitMid() {
@@ -371,7 +371,7 @@ async function run() {
       const curFilter = getComputedStyle(document.getElementById('quote-layer-current')).filter;
       const oldFilter = getComputedStyle(document.getElementById('quote-layer-old')).filter;
       return {
-        active: window.__authorClock.getState().rollerActive,
+        active: window.__vakitname.getState().rollerActive,
         rollerClass: roller.classList.contains('active'),
         curClip: document.getElementById('quote-layer-current').style.clipPath,
         noBlur: !curFilter.includes('blur') && !oldFilter.includes('blur')
@@ -382,14 +382,14 @@ async function run() {
       await new Promise((resolve) => {
         const start = performance.now();
         function waitEnd() {
-          if (!window.__authorClock.getState().rollerActive || performance.now() - start > 2600) resolve();
+          if (!window.__vakitname.getState().rollerActive || performance.now() - start > 2600) resolve();
           else requestAnimationFrame(waitEnd);
         }
         requestAnimationFrame(waitEnd);
       });
     });
     const afterRoller = await cdp.eval(() => ({
-      active: window.__authorClock.getState().rollerActive,
+      active: window.__vakitname.getState().rollerActive,
       time: document.getElementById('clock-time').textContent
     }));
     check(
@@ -523,10 +523,10 @@ async function run() {
     await cdp.goto(`${BASE_URL}/?time=14:30&theme=light&lang=tr`, 300);
     await cdp.eval(() => document.getElementById('brass-crown').click());
     await new Promise((r) => setTimeout(r, 120));
-    const rmOpen = await cdp.eval(() => window.__authorClock.getState().phase);
+    const rmOpen = await cdp.eval(() => window.__vakitname.getState().phase);
     await cdp.eval(() => document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })));
     await new Promise((r) => setTimeout(r, 120));
-    const rmClose = await cdp.eval(() => window.__authorClock.getState().phase);
+    const rmClose = await cdp.eval(() => window.__vakitname.getState().phase);
     check('T14_REDUCED_MOTION_RESPECTED', rmOpen === 'back' && rmClose === 'front', `open=${rmOpen} close=${rmClose}`);
 
     // ------------------------------------------------------------
@@ -572,7 +572,7 @@ async function run() {
       await new Promise((resolve) => {
         const start = performance.now();
         function waitBack() {
-          if (window.__authorClock.getState().phase === 'back' || performance.now() - start > 3200) resolve();
+          if (window.__vakitname.getState().phase === 'back' || performance.now() - start > 3200) resolve();
           else requestAnimationFrame(waitBack);
         }
         requestAnimationFrame(waitBack);
@@ -609,7 +609,7 @@ async function run() {
       await new Promise((resolve) => {
         const start = performance.now();
         function waitSettled() {
-          if (window.__authorClock.getState().phase === 'front' || performance.now() - start > 2200) resolve();
+          if (window.__vakitname.getState().phase === 'front' || performance.now() - start > 2200) resolve();
           else requestAnimationFrame(waitSettled);
         }
         requestAnimationFrame(waitSettled);
@@ -650,16 +650,16 @@ async function run() {
       await new Promise((resolve) => {
         const start = performance.now();
         function waitBack() {
-          if (window.__authorClock.getState().phase === 'back' || performance.now() - start > 3200) resolve();
+          if (window.__vakitname.getState().phase === 'back' || performance.now() - start > 3200) resolve();
           else requestAnimationFrame(waitBack);
         }
         requestAnimationFrame(waitBack);
       });
     });
     const windCheck = await cdp.eval(() => {
-      const b0 = window.__authorClock.getCaliberSnapshot();
-      window.__authorClock.windCrown(Math.PI / 3);
-      const b1 = window.__authorClock.getCaliberSnapshot();
+      const b0 = window.__vakitname.getCaliberSnapshot();
+      window.__vakitname.windCrown(Math.PI / 3);
+      const b1 = window.__vakitname.getCaliberSnapshot();
       const dCrown = b1.crownAngleRad - b0.crownAngleRad;
       const dRatchet = b1.ratchetAngleRad - b0.ratchetAngleRad;
       const ratio = dCrown !== 0 ? dRatchet / dCrown : 0;
@@ -726,7 +726,7 @@ async function run() {
         await new Promise((resolve) => {
           const start = performance.now();
           function waitSettled() {
-            if (window.__authorClock.getState().phase === 'front' || performance.now() - start > 2400) resolve();
+            if (window.__vakitname.getState().phase === 'front' || performance.now() - start > 2400) resolve();
             else requestAnimationFrame(waitSettled);
           }
           requestAnimationFrame(waitSettled);
@@ -829,7 +829,7 @@ async function run() {
             const back = document.getElementById('face-back');
             const mcs = [...back.querySelectorAll('.mech-control')];
             const settled =
-              window.__authorClock.getState().phase === 'back' &&
+              window.__vakitname.getState().phase === 'back' &&
               back.classList.contains('switches-bloom') &&
               mcs.every((el) => parseFloat(getComputedStyle(el).opacity || '0') >= 0.99);
             if (settled || performance.now() - start > 5000) resolve();
@@ -1002,7 +1002,7 @@ async function run() {
       await new Promise((resolve) => {
         const start = performance.now();
         function waitBack() {
-          if (window.__authorClock.getState().phase === 'back' || performance.now() - start > 3200) resolve();
+          if (window.__vakitname.getState().phase === 'back' || performance.now() - start > 3200) resolve();
           else requestAnimationFrame(waitBack);
         }
         requestAnimationFrame(waitBack);
@@ -1067,13 +1067,13 @@ async function run() {
         const curLayer = document.getElementById('quote-layer-current');
         return {
           hasActiveClass: roller.classList.contains('active'),
-          rollerActive: window.__authorClock.getState().rollerActive,
+          rollerActive: window.__vakitname.getState().rollerActive,
           oldOpacity: getComputedStyle(oldLayer).opacity,
           curClipPath: curLayer.style.clipPath
         };
       };
       const initial = read();
-      window.__authorClock.probeMinuteRender(true);
+      window.__vakitname.probeMinuteRender(true);
       await new Promise((r) => setTimeout(r, 150));
       const afterProbe = read();
       return { initial, afterProbe };
@@ -1100,7 +1100,7 @@ async function run() {
       await new Promise((resolve) => {
         const start = performance.now();
         function waitBack() {
-          if (window.__authorClock.getState().phase === 'back' || performance.now() - start > 3200) resolve();
+          if (window.__vakitname.getState().phase === 'back' || performance.now() - start > 3200) resolve();
           else requestAnimationFrame(waitBack);
         }
         requestAnimationFrame(waitBack);
@@ -1116,8 +1116,8 @@ async function run() {
         const btn = btns.find((b) => b.dataset.cadence === String(mode));
         if (!btn) return { missing: true };
         btn.click();
-        const activeCadence = window.__authorClock.getCadence();
-        const s0 = window.__authorClock.getCaliberSnapshot();
+        const activeCadence = window.__vakitname.getCadence();
+        const s0 = window.__vakitname.getCaliberSnapshot();
         // Wait at least 900ms AND >= 4 rendered rAF ticks (immune to SwiftShader stalls)
         await new Promise((resolve) => {
           const start = performance.now();
@@ -1130,7 +1130,7 @@ async function run() {
           }
           requestAnimationFrame(step);
         });
-        const s1 = window.__authorClock.getCaliberSnapshot();
+        const s1 = window.__vakitname.getCaliberSnapshot();
         return {
           missing: false,
           activeCadence,

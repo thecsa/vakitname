@@ -1,15 +1,15 @@
-# Author Clock (VAKİTNAME Cal. 1440) v5.0.0 Design Specification
+# Vakitname (Cal. 1440) v5.0.0 Design Specification
 
 **Date:** 2026-12-30  
 **Status:** Draft (awaiting builder check & user approval)  
-**Target Repository:** `/home/thecsa/Projeler/author-clock` (baseline v4.0.0, commit `7b22b6c`)  
+**Target Repository:** `/home/thecsa/Projeler/vakitname` (baseline v4.0.0, commit `7b22b6c`)  
 **Visual & Mechanical References:** Rolex Yacht-Master II Cal. 4161 exploded movement parts reference (uploaded by user) & `Mechanical Watch Animation` (`https://www.youtube.com/watch?v=JAuRonHZiR8`, 5-element mechanical watch chain: energy, wheels, escapement, controller, time indicator)
 
 ---
 
 ## 1. Intent and the Why
 
-Author Clock already delivers 1,440/1,440 verified English and Turkish literary quotes inside a monumental Reverso brass-and-cotton monolith. However, inspecting the v4.0.0 codebase and rendered screenshots against real Swiss watchmaking mechanics revealed four gaps that break horological credibility and visual crispness:
+Vakitname already delivers 1,440/1,440 verified English and Turkish literary quotes inside a monumental Reverso brass-and-cotton monolith. However, inspecting the v4.0.0 codebase and rendered screenshots against real Swiss watchmaking mechanics revealed four gaps that break horological credibility and visual crispness:
 
 1. **Unconvincing gear train visuals and arbitrary meshing:** Although `src/caliber.ts` enforces exact center distances, `computeMeshPhases()` uses hardcoded magic offsets (`0.14`, `+0.08`, `-0.06`, `* 0.45`) instead of analytical contact-angle tooth-into-valley alignment, and the solid `trainBridge` polygon blankets the steel pinions so viewers cannot see gears actually driving pinions.
 2. **Mechanically inaccurate escapement and crude pallet fork (`maşa`):**
@@ -19,7 +19,7 @@ Author Clock already delivers 1,440/1,440 verified English and Turkish literary 
 3. **Front-face quote jitter on mouse hover:** Moving the pointer across the clock mutates `--ptr-x`/`--ptr-y` on `#app` on every `pointermove`, repainting `.paper-sheen` and `.chassis-rim` gradients behind `#quote-text`. Meanwhile `ReversoController.update()` writes `--crown-pull`, `--shadow-scale`, and `--edge-flash` every rAF frame even when idle; `.monolith-card` stays `transform-style: preserve-3d` and `.face` stays `backface-visibility: hidden` when settled; and Three.js renders continuously beneath the opaque reading face with duplicate hidden gears.
 4. **Pale, soft backplate settings controls:** Nested `perspective: 360px` and `transform-style: preserve-3d` on `.drum-window` / `.drum-cylinder` force blurry 3D compositor rasterization even at rest. Low-opacity switch tracks (`8–11%`), faint borders, CSS-gradient sun/moon discs, and `opacity: 0.42` inactive astro text make the console look washed out rather than like machined horological instrumentation.
 
-v5.0.0 fixes all four root causes simultaneously, upgrades the exhibition plate to a luminous Rolex-Cal.-4161-inspired openwork Swiss architecture, keeps 100% real-time horological gear ratios (with an optional unobtrusive loupe cadence toggle on the Instrument Rail for inspection), fixes the Vandercook proof roller idle guard, bumps the PWA cache to `author-clock-v5`, and records every step and decision in a running engineering log verified by RED→GREEN automated suites.
+v5.0.0 fixes all four root causes simultaneously, upgrades the exhibition plate to a luminous Rolex-Cal.-4161-inspired openwork Swiss architecture, keeps 100% real-time horological gear ratios (with an optional unobtrusive loupe cadence toggle on the Instrument Rail for inspection), fixes the Vandercook proof roller idle guard, bumps the PWA cache to `vakitname-v5`, and records every step and decision in a running engineering log verified by RED→GREEN automated suites.
 
 ---
 
@@ -72,8 +72,8 @@ v5.0.0 fixes all four root causes simultaneously, upgrades the exhibition plate 
     - Enforce **WCAG AA ≥ 4.5:1 relative-luminance contrast** on EVERY label, active option, inactive option, and rail loupe button in BOTH Daylight and Night themes (no faint `opacity: 0.42` washes!).
 
 - **G6 — Project-Wide Audit Fixes & Relentless Red→Green Test Suite:**
-  - Fix the Vandercook proof roller idle bug (`src/main.ts`): `renderNow(true)` must skip roller animation if `minuteKey === this.lastMinuteKey` or if `manualTimeOverride` is active (unless invoked explicitly via `window.__authorClock.triggerMinuteTransition()`).
-  - Update `public/sw.js` cache name to `author-clock-v5` and `package.json` version to `5.0.0`.
+  - Fix the Vandercook proof roller idle bug (`src/main.ts`): `renderNow(true)` must skip roller animation if `minuteKey === this.lastMinuteKey` or if `manualTimeOverride` is active (unless invoked explicitly via `window.__vakitname.triggerMinuteTransition()`).
+  - Update `public/sw.js` cache name to `vakitname-v5` and `package.json` version to `5.0.0`.
   - Expand automated tests **RED-first** before editing product code, verify all RED failures accurately catch the bugs, implement fixes iteratively until **100% GREEN**, inspect zoomed close-up crops visually, and record every step/decision/result in `docs/superpowers/logs/2026-12-30-v5-decision-log.md`.
 
 ### Non-Goals
@@ -178,12 +178,12 @@ v5.0.0 fixes all four root causes simultaneously, upgrades the exhibition plate 
   - Remove `opacity: 0.42` dimming on inactive astro option; use explicit high-contrast secondary ink meeting WCAG AA `≥ 4.5:1` against its recessed track background in both themes!
   - Replace the CSS-gradient `.astro-disc` with a crisp inline SVG enameled emblem (sun with geometric rays on porcelain sky half; sharp crescent moon + tiny stars on midnight navy enamel half; chamfered brass bezel ring).
 - **Vandercook Roller Idle Guard (`src/main.ts`):**
-  - In `renderNow(useRollerTransition)`: guard `shouldAnimate` with `minuteKey !== this.lastMinuteKey && !this.manualTimeOverride` (add explicit `forceRoller` parameter used strictly by `window.__authorClock.triggerMinuteTransition()`).
-- **Test Hook Extensions (`window.__authorClock`):**
+  - In `renderNow(useRollerTransition)`: guard `shouldAnimate` with `minuteKey !== this.lastMinuteKey && !this.manualTimeOverride` (add explicit `forceRoller` parameter used strictly by `window.__vakitname.triggerMinuteTransition()`).
+- **Test Hook Extensions (`window.__vakitname`):**
   - Add `setCadence(mode)`, `getCadence()`, and extend `getCaliberSnapshot()` with `balanceAngleRad`, `palletAngleRad`, `phaseName`, `escapeAngleRad`, `fourthAngleRad`, `thirdAngleRad`, `centerAngleRad`, `barrelAngleRad`, `ratchetAngleRad`, `crownAngleRad`, `simTimeMs`, `entryStoneR`, `exitStoneR`.
 - **PWA Version Bump:**
   - `package.json`: `"version": "5.0.0"`.
-  - `public/sw.js`: `CACHE_NAME = 'author-clock-v5'`.
+  - `public/sw.js`: `CACHE_NAME = 'vakitname-v5'`.
 - **Running Engineering Log:**
   - Maintain `docs/superpowers/logs/2026-12-30-v5-decision-log.md` throughout every iteration, recording root causes, design choices, RED test outputs, fixes, visual crop critiques, and GREEN results.
 
@@ -200,7 +200,7 @@ v5.0.0 fixes all four root causes simultaneously, upgrades the exhibition plate 
    - `K13` *(NEW)*: Entry & exit ruby pallet stones sit strictly on `r = ESCAPE_OUTER_R = 38.0` (`<= 1e-10`) at rest, spanning exact `60°` (`2.5` escape pitches), and double roller impulse pin rotates `1:1` with `balanceAngleRad`.
    - `K14` *(NEW)*: Loupe cadence modes (`0.25×`, `1×`, `10×`) scale angular velocity accurately with zero discontinuity on mode switch.
 2. **Headless Chromium E2E, Anti-Jitter, Sharpness & Contrast (`scripts/test_ui_layout.mjs`):**
-   - Retain all 18 v4.0.0 checks (updated for `5` bridges & `author-clock-v5` cadence rail).
+   - Retain all 18 v4.0.0 checks (updated for `5` bridges & `vakitname-v5` cadence rail).
    - `T19` *(NEW — Hover Zero-Jitter)*: Sweep 30 pointer positions directly over `#quote-text`; assert `#app` has NO `--ptr-x`/`--ptr-y` mutation, `#monolith-card` has `transformStyle === 'flat'`, `#quote-text` bbox delta is `0.0 px`, AND cropped PNG screenshot comparison produces **exact 0 changed pixels**.
    - `T20` *(NEW — Backplate Control Sharpness & WCAG AA Contrast)*: Assert zero `preserve-3d`/`perspective` on settled `.face-back` descendants, explicit `>= 1px` borders on all 3 controls & loupe buttons, SVG astronomical emblem present, and computed **WCAG relative-luminance contrast ≥ 4.5:1** for every label, active option, inactive option, and loupe button in **both Daylight and Night themes**.
    - `T21` *(NEW — Vandercook Idle Stability)*: On static pinned load (`?time=14:30`), assert `.proof-roller` does NOT have `.active` and quote opacity/clip-path are cleanly settled.

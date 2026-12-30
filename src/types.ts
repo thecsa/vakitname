@@ -26,7 +26,7 @@ export interface ClockSettings {
 
 declare global {
   interface Window {
-    __authorClock?: {
+    __vakitname?: {
       triggerMinuteTransition: () => void;
       probeMinuteRender: (useRollerTransition: boolean) => void;
       setTimeOverride: (hhmm: string | null) => void;

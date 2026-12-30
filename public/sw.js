@@ -1,4 +1,4 @@
-const CACHE_NAME = 'author-clock-v5';
+const CACHE_NAME = 'vakitname-v5';
 const CORE_ASSETS = [
   './',
   './index.html',

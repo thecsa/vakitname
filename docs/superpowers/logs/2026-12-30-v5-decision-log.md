@@ -1,4 +1,4 @@
-# Author Clock v5.0.0 — Karar, Hata ve İterasyon Günlüğü
+# Vakitname v5.0.0 — Karar, Hata ve İterasyon Günlüğü
 
 Bu günlük, Cumhur'un isteğiyle v5.0.0 geliştirme sürecindeki her önemli adımı, tasarım kararını, bulunan kök nedenleri, kırmızıdan yeşile dönen testleri ve görsel inceleme bulgularını kronolojik olarak kaydeder.
 
@@ -77,7 +77,7 @@ Taze araştırma alt ajanı (`21e7effa-90af-41f0-935f-9cbb403c78f3`) v5.0.0 tasa
 - **Bonus bug yakalamaları:**
   1. `src/reverso.ts`: `nowMs - this.animStartMs` rAF başlangıç zamanı yüzünden negatife düşüp `crownPull = -1.192` üretebiliyordu; `Math.max(0, ...)` ile kapatıldı.
   2. Bağımsız inceleme (`bfc078c6`): `SPEC: PASS`, `QUALITY: FAIL` — `settleFront()`/`settleBack()` son `0°/180°` açısını WebGL'e itmediği için düşük FPS/`reduced-motion` altında WebGL son kareyi kaçırabiliyordu; `5dbe565`'te düzeltildi. Ayrıca `T21` testi gerçek `probeMinuteRender(true)` çağrısıyla `renderNow(true, false)` korumasını doğrudan sınayacak şekilde güçlendirildi.
-- **Sürüm & Temizlik:** `src/scene.ts`'ten 249 satırlık ölü gizli WebGL dişli treni silindi, `package.json` `5.0.0`, `public/sw.js` `author-clock-v5` oldu.
+- **Sürüm & Temizlik:** `src/scene.ts`'ten 249 satırlık ölü gizli WebGL dişli treni silindi, `package.json` `5.0.0`, `public/sw.js` `vakitname-v5` oldu.
 
 ### Sıradaki Adım
 - Task 4: Arka yüz ayar butonlarını jilet gibi keskin işlenmiş enstrüman anahtarlarına çevirmek, SVG güneş/ay amblemi, Enstrüman Kuşağına `¼× / 1× / 10×` büyüteç hız seçicisi eklemek ve `T20` / `T22` RED→GREEN testlerini doğrulamak.
@@ -152,14 +152,14 @@ Taze araştırma alt ajanı (`21e7effa-90af-41f0-935f-9cbb403c78f3`) v5.0.0 tasa
   4. `scripts/test_ui_layout.mjs`: başlık `v5.0.0 — 22-Test` olarak güncellendi ve `T04` yazılım çizimli SwiftShader kare gecikmesine karşı dayanıklı kılındı.
 - **Son eksiksiz doğrulama sonuçları (`feat/v5-swiss-caliber`):**
   - `npm test`: **`14/14 GREEN`** kalibre (`maxErr=4.263e-14`, `maxPhaseErr=5.684e-14`, `contErr=8.29e-7°`, `kissErr=4.44e-15`, `lockToothErr=0.161°`, `clearOfBridge=true`), EN **`3.091` (`1.440/1.440`, `0` ihlal)**, TR **`1.450` (`1.440/1.440`, `0` ihlal)**, `tsc --noEmit` **`0` hata**.
-  - `npm run build`: `author-clock@5.0.0`, **`0` hata**, `1.06 s`.
+  - `npm run build`: `vakitname@5.0.0`, **`0` hata**, `1.06 s`.
   - `node scripts/test_ui_layout.mjs`: **`22/22 GREEN, 0 RED`** (`T04` `frames=5 mid=true opening(27.5°)->180.0°`, `T19` Light & Dark `changedPx=0`, `T20` Light `6.66:1–10.08:1` & Dark `8.14:1–15.33:1` & `bad3d=[]` & `rail320` tek satır `34.2px`, `T21` Vandercook durgunluk temiz, `T22` `0.25×: 0.159`, `1×: 0.419`, `10×: 4.189`).
 - **Branch birleştirme:** `feat/v5-swiss-caliber` temiz şekilde `main` dalına alınıyor; tüm arka plan önizleme sunucuları kapatıldı.
 
+---
 
+## Kayıt #10 — 2026-12-30 20:42 · Proje Adı Değişikliği: Vakitname
 
-
-
-
-
-
+- Cumhur'un kararıyla uygulamanın adı tamamen **Vakitname** (`vakitname`) olarak güncellendi.
+- Proje klasörü `/home/thecsa/Projeler/vakitname` konumuna taşındı; `index.html`, `public/manifest.webmanifest`, `public/sw.js` (`vakitname-v5`), `package.json` / `package-lock.json` (`vakitname`), `src/types.ts` / `src/main.ts` (`window.__vakitname`, `vakitname-settings-v1`), `scripts/*.py` ve `scripts/test_ui_layout.mjs`, `README.md`, tasarım/plan dosya adları ve içerikleri güncellendi.
+- Repo taramasında kalan `author clock` / `author-clock` / `authorClock` eşleşmesi sıfırlandı; `npm test`, `npm run build` ve `22/22` E2E testleriyle doğrulandı.

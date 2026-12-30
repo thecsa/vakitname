@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Strict Red->Green Data Quality Test Suite for Author Clock (EN & TR).
+Strict Red->Green Data Quality Test Suite for Vakitname (EN & TR).
 Exits non-zero (RED) on ANY violation across all 1,440 EN & 1,440 TR minutes.
 """
 
@@ -10,7 +10,7 @@ import re
 import sys
 from collections import Counter, defaultdict
 
-BASE = "/home/thecsa/Projeler/author-clock"
+BASE = "/home/thecsa/Projeler/vakitname"
 ALL_MINUTES = [f"{h:02d}:{m:02d}" for h in range(24) for m in range(60)]
 
 RED = "\033[91m"

@@ -15,7 +15,7 @@ import { ReversoController } from './reverso';
 import { HorologyScene } from './scene';
 import type { ClockSettings, Language, QuoteDataset, QuoteEntry, ThemeMode } from './types';
 
-const STORAGE_KEY = 'author-clock-settings-v1';
+const STORAGE_KEY = 'vakitname-settings-v1';
 
 const UI_COPY: Record<
   Language,
@@ -467,7 +467,7 @@ class VakitnameApp {
       this.currentEntry = nextEntry;
       this.lastMinuteKey = minuteKey;
     } catch (err) {
-      console.error('Author Clock data error:', err);
+      console.error('Vakitname data error:', err);
     }
   }
 
@@ -575,7 +575,7 @@ class VakitnameApp {
       return Math.hypot(wx - CALIBER_PIVOTS.escape.x, wy - CALIBER_PIVOTS.escape.y);
     };
 
-    window.__authorClock = {
+    window.__vakitname = {
       triggerMinuteTransition: () => {
         if (!this.currentEntry) return;
         const nextDate = this.getCurrentDate();

@@ -14,7 +14,7 @@ import json
 import os
 import re
 
-BASE = "/home/thecsa/Projeler/author-clock"
+BASE = "/home/thecsa/Projeler/vakitname"
 EN_PATH = os.path.join(BASE, "public", "data", "quotes-en.json")
 TR_PATH = os.path.join(BASE, "public", "data", "quotes-tr.json")
 ALL_MINUTES = [f"{h:02d}:{m:02d}" for h in range(24) for m in range(60)]

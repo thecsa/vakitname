@@ -7,7 +7,7 @@ Saves each verified hour to raw_data/tr_chunks/hour_XX.json (idempotent & resuma
 import json
 import os
 
-BASE = "/home/thecsa/Projeler/author-clock"
+BASE = "/home/thecsa/Projeler/vakitname"
 EN_DIR = os.path.join(BASE, "raw_data", "en_chunks")
 TR_DIR = os.path.join(BASE, "raw_data", "tr_chunks")
 os.makedirs(TR_DIR, exist_ok=True)

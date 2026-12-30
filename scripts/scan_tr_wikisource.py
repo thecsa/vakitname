@@ -19,9 +19,9 @@ import urllib.parse
 import urllib.request
 from collections import defaultdict
 
-BASE = "/home/thecsa/Projeler/author-clock"
+BASE = "/home/thecsa/Projeler/vakitname"
 OUT = os.path.join(BASE, "raw_data", "tr_wikisource_quotes.json")
-UA = "AuthorClockScanner/1.0 (https://github.com/local/author-clock; personal@localhost) Python/3"
+UA = "VakitnameScanner/1.0 (https://github.com/local/vakitname; personal@localhost) Python/3"
 
 AUTHOR_PAGES = {
     "Kişi:Ömer Seyfettin": "Ömer Seyfettin",

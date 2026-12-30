@@ -16,7 +16,7 @@ import os
 import re
 from collections import defaultdict
 
-BASE = "/home/thecsa/Projeler/author-clock"
+BASE = "/home/thecsa/Projeler/vakitname"
 RAW = os.path.join(BASE, "raw_data")
 OUT = os.path.join(BASE, "public", "data", "quotes-en.json")
 

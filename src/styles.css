@@ -1,206 +1,148 @@
+/* ==========================================================================
+   VAKİTNAME (Cal. 1440) — Suspended Sapphire-Cotton Chronometer Monolith
+   Two Physical Print Editions: Daylight (North Light) & Night (Bench Lamp)
+   ========================================================================== */
+
 :root {
-  --font-book: 'Newsreader', 'Iowan Old Style', Georgia, 'Palatino Linotype', serif;
-  --font-ui: 'Instrument Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  --font-book: 'Newsreader', 'Iowan Old Style', Georgia, serif;
+  --font-mono: 'IBM Plex Mono', ui-monospace, SFMono-Regular, monospace;
+  --font-ui: 'Instrument Sans', -apple-system, BlinkMacSystemFont, sans-serif;
 
-  /* Live subtle material specular coordinates (updated smoothly on desktop hover) */
+  --persp: 1500px;
   --ptr-x: 50%;
-  --ptr-y: 35%;
+  --ptr-y: 40%;
+  --crown-pull: 0;
+  --shadow-scale: 1;
+  --edge-flash: 0;
 
-  /* Architectural wall & stone/oak desk shelf — Daylight default */
-  --wall-top: #f2ece2;
-  --wall-mid: #e6dfd2;
-  --wall-bot: #d7cebe;
-  --desk-top: #dbd2c3;
-  --desk-mid: #cdc3b1;
-  --desk-bot: #bbb09c;
-  --desk-lip-light: rgba(255, 252, 245, 0.74);
-  --desk-lip-dark: rgba(88, 72, 52, 0.16);
+  /* Light Edition — "Sabah Baskısı / Kuzey Işığı" */
+  --wall-a: #ece6dc;
+  --wall-b: #e2dad0;
+  --wall-c: #d6ccbd;
+  --desk-a: #dad0c0;
+  --desk-b: #cbc0ae;
+  --desk-lip-hi: rgba(255, 252, 245, 0.72);
+  --desk-lip-lo: rgba(78, 62, 42, 0.14);
 
-  /* Circadian ambient light beam & architectural window gobo */
-  --light-pos-x: 22%;
-  --light-pos-y: 10%;
-  --light-color: rgba(255, 250, 236, 0.8);
-  --light-secondary: rgba(232, 210, 174, 0.24);
-  --gobo-angle: -18deg;
-  --gobo-opacity: 0.34;
-  --cast-offset-x: 24px;
+  --light-wash-x: 24%;
+  --light-wash-y: 12%;
+  --light-wash-a: rgba(255, 250, 238, 0.78);
+  --light-wash-b: rgba(232, 210, 174, 0.22);
 
-  /* Solid white-oak enclosure */
-  --wood-hi: #e2c295;
-  --wood-mid: #c69c66;
-  --wood-lo: #9b703d;
-  --wood-deep: #6b4820;
-  --wood-filter: url(#oak-grain);
-  --wood-ply-light: rgba(255, 242, 216, 0.16);
-  --wood-ply-dark: rgba(88, 52, 16, 0.14);
+  /* Unbleached 340gsm Cotton Rag Paper */
+  --paper-a: #fcf9f3;
+  --paper-b: #f7f2e8;
+  --paper-c: #ede6d8;
+  --ink-body: #1a1715;
+  --ink-rubric: #9a281b;
+  --ink-muted: #575049;
+  --ink-hairline: rgba(26, 23, 21, 0.22);
 
-  /* Chamfered matte recycled-ABS charcoal bezel */
-  --bezel-hi: #343638;
-  --bezel-mid: #232527;
-  --bezel-lo: #161719;
-  --bezel-slope-top: #1a1b1d;
-  --bezel-slope-bot: #303235;
-  --brand-ink: rgba(10, 11, 12, 0.68);
-  --brand-hi: rgba(255, 255, 255, 0.14);
+  /* Satin Champagne Brass Frame & Hardware */
+  --brass-hi: #f2dc98;
+  --brass-mid: #c2a265;
+  --brass-lo: #8f7038;
+  --brass-deep: #5a4319;
+  --ruby: #9b1b30;
+  --blued-steel: #1d3557;
+  --rams-orange: #d94a2b;
 
-  /* Carta E-Paper (Paper Light) */
-  --eink-center: #edefe9;
-  --eink-mid: #e4e7e0;
-  --eink-edge: #d8dcd4;
-  --eink-ink: #3a3d3f;
-  --eink-ink-bold: #121415;
-  --eink-meta: #494d4f;
-  --eink-hairline: rgba(34, 37, 39, 0.24);
-  --eink-recess-shadow:
-    inset 0 3px 9px rgba(15, 16, 17, 0.28),
-    inset 0 1px 2px rgba(15, 16, 17, 0.34),
-    inset 2px 0 6px rgba(15, 16, 17, 0.14),
-    inset -2px 0 6px rgba(15, 16, 17, 0.14),
-    inset 0 -2px 5px rgba(255, 255, 255, 0.4);
+  /* Backplate Exhibition Materials */
+  --back-plate-a: #e8e0cf;
+  --back-plate-b: #d6c8ad;
+  --back-bay-bg: #efe9dc;
+  --back-border: rgba(112, 86, 40, 0.28);
+  --mech-label: #584e41;
+  --switch-track: rgba(68, 56, 36, 0.11);
+  --switch-ink: #3c342b;
+  --switch-active-ink: #f8f3e8;
+  --enamel-bg: #17191d;
+  --enamel-ink: #f6efe0;
 
-  /* Solid Brushed Brass */
-  --brass-hi: #f3dc96;
-  --brass-mid: #cfa54e;
-  --brass-lo: #8d6822;
-  --brass-deep: #543b0e;
-  --brass-bounce: rgba(214, 170, 74, 0.28);
-
-  /* Tactile Control Card (Light) */
-  --card-bg: rgba(247, 244, 237, 0.94);
-  --card-border: rgba(138, 104, 42, 0.26);
-  --card-shadow:
-    0 20px 44px rgba(42, 32, 18, 0.16),
-    0 4px 12px rgba(42, 32, 18, 0.08),
-    inset 0 1px 0 rgba(255, 255, 255, 0.88);
-  --card-label: #615a4f;
-  --rocker-track: rgba(54, 46, 36, 0.08);
-  --rocker-text: #443e36;
-  --rocker-active-bg: #232527;
-  --rocker-active-text: #f4f0e7;
-  --card-divider: rgba(68, 56, 40, 0.1);
+  /* Seconds track */
+  --tick-color: rgba(26, 23, 21, 0.18);
+  --pip-color: #9a281b;
+  --pip-glow: none;
 }
 
-/* ================================
-   CIRCADIAN LIGHTING PHASES (LIGHT)
-   ================================ */
+/* Subtle circadian shifts on Daylight Edition */
 .studio[data-theme='light'][data-phase='dawn'] {
-  --wall-top: #f4ebe5;
-  --wall-mid: #e8ddd6;
-  --wall-bot: #d9ccc3;
-  --light-pos-x: 12%;
-  --light-pos-y: 16%;
-  --light-color: rgba(255, 236, 218, 0.74);
-  --light-secondary: rgba(226, 184, 168, 0.22);
-  --gobo-angle: -26deg;
-  --gobo-opacity: 0.36;
-  --cast-offset-x: 34px;
+  --wall-a: #f0e6e0;
+  --wall-b: #e5d8d0;
+  --wall-c: #d6c8be;
+  --light-wash-x: 14%;
+  --light-wash-a: rgba(255, 232, 214, 0.72);
 }
 
 .studio[data-theme='light'][data-phase='golden'] {
-  --wall-top: #f2e5d2;
-  --wall-mid: #e5d4ba;
-  --wall-bot: #d3bfa0;
-  --desk-top: #d8c8b0;
-  --desk-mid: #c8b69b;
-  --desk-bot: #b6a183;
-  --light-pos-x: 84%;
-  --light-pos-y: 16%;
-  --light-color: rgba(255, 220, 162, 0.66);
-  --light-secondary: rgba(218, 148, 72, 0.24);
-  --gobo-angle: 22deg;
-  --gobo-opacity: 0.42;
-  --cast-offset-x: -34px;
+  --wall-a: #f1e3ce;
+  --wall-b: #e4d2b7;
+  --wall-c: #d1bc9b;
+  --light-wash-x: 82%;
+  --light-wash-a: rgba(255, 214, 150, 0.65);
+  --light-wash-b: rgba(214, 144, 68, 0.24);
 }
 
 .studio[data-theme='light'][data-phase='night'] {
-  --wall-top: #e7dfd3;
-  --wall-mid: #dbd2c2;
-  --wall-bot: #cabfae;
-  --light-pos-x: 50%;
-  --light-pos-y: 4%;
-  --light-color: rgba(255, 228, 180, 0.56);
-  --light-secondary: rgba(196, 154, 96, 0.16);
-  --gobo-opacity: 0.08;
-  --cast-offset-x: 0px;
+  --wall-a: #e4dcd0;
+  --wall-b: #d8cfc0;
+  --wall-c: #c6bba9;
+  --light-wash-x: 50%;
+  --light-wash-a: rgba(255, 224, 174, 0.52);
 }
 
-/* ================================
-   NIGHT STUDY & WARM PAPERWHITE DARK
-   ================================ */
+/* Night Edition — "Gece Baskısı / Saatçi Lambası" (NOT pure #000000!) */
 .studio[data-theme='dark'] {
-  --wall-top: #1d1a17;
-  --wall-mid: #141311;
-  --wall-bot: #0c0b0a;
-  --desk-top: #1c1915;
-  --desk-mid: #14110f;
-  --desk-bot: #0a0908;
-  --desk-lip-light: rgba(238, 198, 126, 0.16);
-  --desk-lip-dark: rgba(0, 0, 0, 0.74);
+  --wall-a: #1a1815;
+  --wall-b: #131210;
+  --wall-c: #0a0a09;
+  --desk-a: #171512;
+  --desk-b: #0e0d0b;
+  --desk-lip-hi: rgba(229, 180, 102, 0.14);
+  --desk-lip-lo: rgba(0, 0, 0, 0.78);
 
-  /* Warm brass desk-lamp pool from above */
-  --light-pos-x: 50%;
-  --light-pos-y: 3%;
-  --light-color: rgba(245, 200, 122, 0.2);
-  --light-secondary: rgba(196, 140, 68, 0.09);
-  --gobo-opacity: 0;
-  --cast-offset-x: 0px;
+  /* 2700K warm tungsten watchmaker bench lamp */
+  --light-wash-x: 28%;
+  --light-wash-y: 8%;
+  --light-wash-a: rgba(229, 180, 102, 0.17);
+  --light-wash-b: rgba(182, 128, 58, 0.08);
 
-  /* Rich American Walnut under warm lamp light */
-  --wood-hi: #ac7e4c;
-  --wood-mid: #7e5630;
-  --wood-lo: #53361c;
-  --wood-deep: #2c1b0c;
-  --wood-filter: url(#walnut-grain);
-  --wood-ply-light: rgba(245, 210, 156, 0.12);
-  --wood-ply-dark: rgba(20, 10, 3, 0.26);
+  /* Dyed Charcoal-Cotton Night Cardstock */
+  --paper-a: #1f1d19;
+  --paper-b: #1c1a17;
+  --paper-c: #151412;
+  --ink-body: #eae2d2;
+  --ink-rubric: #e4b669;
+  --ink-muted: #9c9385;
+  --ink-hairline: rgba(234, 226, 210, 0.22);
 
-  --bezel-hi: #292a2c;
-  --bezel-mid: #1a1b1d;
-  --bezel-lo: #0f1011;
-  --bezel-slope-top: #111214;
-  --bezel-slope-bot: #27282b;
-  --brand-ink: rgba(242, 224, 188, 0.2);
-  --brand-hi: rgba(0, 0, 0, 0.85);
+  /* Darkened Gunmetal-Titanium & Aged Bronze */
+  --brass-hi: #e4c67c;
+  --brass-mid: #a3814e;
+  --brass-lo: #4b4740;
+  --brass-deep: #1e1e20;
+  --ruby: #c92844;
 
-  /* Warm Night E-Paper (deep slate ink + warm ivory typography) */
-  --eink-center: #1a212a;
-  --eink-mid: #141a22;
-  --eink-edge: #0f141b;
-  --eink-ink: #bcc5cd;
-  --eink-ink-bold: #f8f2e4;
-  --eink-meta: #9aa5b0;
-  --eink-hairline: rgba(242, 232, 210, 0.22);
-  --eink-recess-shadow:
-    inset 0 4px 12px rgba(0, 0, 0, 0.68),
-    inset 0 1px 2px rgba(0, 0, 0, 0.8),
-    inset 2px 0 7px rgba(0, 0, 0, 0.35),
-    inset -2px 0 7px rgba(0, 0, 0, 0.35),
-    inset 0 -1px 4px rgba(246, 224, 178, 0.08);
+  --back-plate-a: #242321;
+  --back-plate-b: #181715;
+  --back-bay-bg: #1c1b18;
+  --back-border: rgba(228, 182, 105, 0.24);
+  --mech-label: #a59b8c;
+  --switch-track: rgba(255, 240, 208, 0.08);
+  --switch-ink: #ddd4c3;
+  --switch-active-ink: #1a160f;
+  --enamel-bg: #0f1114;
+  --enamel-ink: #efe4ce;
 
-  --brass-hi: #ebd082;
-  --brass-mid: #b98f3d;
-  --brass-lo: #75541a;
-  --brass-deep: #3d2a09;
-  --brass-bounce: rgba(232, 186, 86, 0.22);
-
-  /* Tactile Control Card (Dark) */
-  --card-bg: rgba(24, 24, 25, 0.95);
-  --card-border: rgba(214, 174, 92, 0.26);
-  --card-shadow:
-    0 24px 50px rgba(0, 0, 0, 0.56),
-    0 6px 14px rgba(0, 0, 0, 0.36),
-    inset 0 1px 0 rgba(255, 240, 205, 0.08);
-  --card-label: #a09a90;
-  --rocker-track: rgba(255, 255, 255, 0.06);
-  --rocker-text: #d8d2c7;
-  --rocker-active-bg: #d6af58;
-  --rocker-active-text: #18140d;
-  --card-divider: rgba(255, 242, 214, 0.08);
+  /* Subtle Super-LumiNova bedside visibility */
+  --tick-color: rgba(224, 230, 210, 0.2);
+  --pip-color: #e4d8b4;
+  --pip-glow: 0 0 8px rgba(228, 216, 180, 0.55);
 }
 
-/* ================================
-   RESET & BASE
-   ================================ */
+/* ==========================================================================
+   BASE & RESET
+   ========================================================================== */
 *,
 *::before,
 *::after {
@@ -209,48 +151,45 @@
   padding: 0;
 }
 
-.svg-defs {
-  position: absolute;
-  width: 0;
-  height: 0;
-  overflow: hidden;
-  pointer-events: none;
-}
-
 html,
 body {
   width: 100%;
   height: 100%;
   overflow: hidden;
-  background: #141312;
+  background: #131210;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 }
 
-/* ================================
-   STUDIO STAGE, GOBO LIGHT & DESK
-   ================================ */
 .studio {
   position: relative;
   width: 100%;
-  height: 100%;
+  height: 100dvh;
   display: grid;
   place-items: center;
-  padding: clamp(20px, 4vw, 56px);
-  background: linear-gradient(180deg, var(--wall-top) 0%, var(--wall-mid) 58%, var(--wall-bot) 100%);
-  transition: background 0.7s ease;
+  padding: clamp(18px, 4vw, 52px);
+  background: linear-gradient(180deg, var(--wall-a) 0%, var(--wall-b) 60%, var(--wall-c) 100%);
+  transition: background 0.85s ease;
   overflow: hidden;
 }
 
-/* Subtle lime-plaster studio wall texture (tileable SVG data-URI — zero full-screen filter artifact) */
-.studio-texture {
-  position: absolute;
+.webgl-canvas {
+  position: fixed;
   inset: 0;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.65' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.5'/%3E%3C/svg%3E");
-  background-repeat: repeat;
-  opacity: 0.045;
-  mix-blend-mode: multiply;
+  width: 100%;
+  height: 100%;
   pointer-events: none;
+  z-index: 1;
+}
+
+.studio-texture {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  opacity: 0.045;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.65' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.5'/%3E%3C/svg%3E");
+  mix-blend-mode: multiply;
 }
 
 .studio[data-theme='dark'] .studio-texture {
@@ -258,1050 +197,1179 @@ body {
   mix-blend-mode: screen;
 }
 
-/* Directional circadian sunlight / overhead study lamp */
-.ambient-light {
-  position: absolute;
-  inset: -12%;
+.studio-light-wash {
+  position: fixed;
+  inset: -10%;
+  z-index: 0;
   pointer-events: none;
-  background:
-    radial-gradient(
-      ellipse 60% 52% at var(--light-pos-x) var(--light-pos-y),
-      var(--light-color) 0%,
-      var(--light-secondary) 45%,
-      transparent 76%
-    );
+  background: radial-gradient(
+    ellipse 62% 54% at var(--light-wash-x) var(--light-wash-y),
+    var(--light-wash-a) 0%,
+    var(--light-wash-b) 44%,
+    transparent 76%
+  );
   transition: background 0.9s ease;
 }
 
-/* Soft architectural window-pane gobo sunbeam on the wall during daylight/dawn/golden hour */
-.window-gobo {
-  position: absolute;
-  inset: -20%;
-  pointer-events: none;
-  opacity: var(--gobo-opacity);
-  background:
-    linear-gradient(
-      var(--gobo-angle),
-      transparent 16%,
-      rgba(255, 250, 238, 0.45) 26%,
-      rgba(255, 250, 238, 0.42) 39%,
-      transparent 43%,
-      transparent 46%,
-      rgba(255, 250, 238, 0.34) 50%,
-      rgba(255, 250, 238, 0.28) 62%,
-      transparent 74%
-    );
-  filter: blur(46px);
-  transition: opacity 0.9s ease;
-}
-
-/* Architectural desk / bookshelf plane the brass cradle rests upon */
-.desk-plane {
-  position: absolute;
+.studio-desk {
+  position: fixed;
   left: 0;
   right: 0;
   bottom: 0;
-  height: 31%;
+  height: 22%;
+  z-index: 0;
   pointer-events: none;
-  background: linear-gradient(180deg, var(--desk-top) 0%, var(--desk-mid) 44%, var(--desk-bot) 100%);
-  box-shadow: inset 0 1px 0 var(--desk-lip-light);
-  transition: background 0.7s ease;
+  background: linear-gradient(180deg, var(--desk-a) 0%, var(--desk-b) 100%);
+  box-shadow: inset 0 1px 0 var(--desk-lip-hi);
+  transition: background 0.85s ease;
 }
 
-.desk-lip {
+.studio-desk-lip {
   position: absolute;
   top: -1px;
   left: 0;
   right: 0;
-  height: 2px;
-  background: linear-gradient(
-    90deg,
-    transparent 0%,
-    var(--desk-lip-dark) 12%,
-    var(--desk-lip-dark) 88%,
-    transparent 100%
-  );
+  height: 1.5px;
+  background: linear-gradient(90deg, transparent, var(--desk-lip-lo) 15%, var(--desk-lip-lo) 85%, transparent);
 }
 
-/* ================================
-   CLOCK RIG & DESK SHADOWS
-   ================================ */
-.clock-rig {
-  position: relative;
-  z-index: 2;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  max-width: 100%;
-  max-height: 100%;
-  transform: translateY(-2.5%);
-  transition: transform 0.36s cubic-bezier(0.22, 1, 0.36, 1);
-}
-
-/* Optically center object + control card together on wide desktops when open */
-.clock-rig.drawer-open {
-  transform: translate(-112px, -2.5%);
-}
-
-.object-stack {
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-}
-
-/* Chassis wraps ONLY the wood enclosure; brass crown mounts absolutely on its right flank */
-.clock-chassis {
+/* ==========================================================================
+   MONOLITH STAGE, SHADOWS & ATMOS ARM
+   ========================================================================== */
+.monolith-stage {
   position: relative;
   z-index: 3;
   display: flex;
   align-items: center;
+  justify-content: center;
+  width: min(82vw, 720px);
+  aspect-ratio: 1.52 / 1;
+  max-height: 76dvh;
 }
 
-/* Realistic multi-layered tabletop shadows anchored beneath the brass cradle */
-.desk-shadow-cast {
+.shadow-cast {
+  position: absolute;
+  bottom: -44px;
+  left: 50%;
+  width: 88%;
+  height: 46px;
+  transform: translateX(-50%) scale(var(--shadow-scale));
+  border-radius: 50%;
+  background: radial-gradient(ellipse at center, rgba(24, 18, 10, 0.28) 0%, rgba(24, 18, 10, 0.12) 48%, transparent 74%);
+  filter: blur(14px);
+  pointer-events: none;
+  transition: background 0.8s ease;
+}
+
+.shadow-contact {
+  position: absolute;
+  bottom: -26px;
+  left: 50%;
+  width: 62%;
+  height: 12px;
+  transform: translateX(-50%) scale(var(--shadow-scale));
+  border-radius: 50%;
+  background: radial-gradient(ellipse at center, rgba(16, 12, 6, 0.34) 0%, transparent 76%);
+  filter: blur(5px);
+  pointer-events: none;
+}
+
+.studio[data-theme='dark'] .shadow-cast {
+  background: radial-gradient(ellipse at center, rgba(0, 0, 0, 0.72) 0%, rgba(0, 0, 0, 0.34) 50%, transparent 76%);
+}
+
+/* Subtle cantilevered brass L-support descending to desk behind the monolith */
+.atmos-arm {
   position: absolute;
   bottom: -24px;
-  left: 50%;
-  width: 92%;
-  height: 46px;
-  transform: translateX(calc(-50% + var(--cast-offset-x)));
-  border-radius: 50%;
-  background: radial-gradient(
-    ellipse at center,
-    rgba(28, 20, 10, 0.32) 0%,
-    rgba(28, 20, 10, 0.14) 50%,
-    transparent 76%
-  );
-  filter: blur(12px);
+  right: 22%;
+  width: 7px;
+  height: 28px;
+  border-radius: 2px 2px 3px 3px;
+  background: linear-gradient(90deg, var(--brass-deep), var(--brass-hi), var(--brass-lo));
+  opacity: 0.72;
+  box-shadow: 0 6px 14px rgba(0, 0, 0, 0.22);
   pointer-events: none;
-  z-index: 1;
-  transition: transform 0.9s ease, opacity 0.7s ease;
+  z-index: 0;
 }
 
-.desk-shadow-contact {
+.atmos-arm::after {
+  content: '';
   position: absolute;
-  bottom: -5px;
+  bottom: -2px;
   left: 50%;
-  width: 72%;
-  height: 12px;
   transform: translateX(-50%);
-  border-radius: 50%;
-  background: radial-gradient(
-    ellipse at center,
-    rgba(12, 9, 5, 0.58) 0%,
-    rgba(12, 9, 5, 0.28) 58%,
-    transparent 86%
-  );
-  filter: blur(3px);
-  pointer-events: none;
-  z-index: 2;
+  width: 52px;
+  height: 4px;
+  border-radius: 2px;
+  background: linear-gradient(90deg, var(--brass-lo), var(--brass-hi), var(--brass-lo));
+  box-shadow: 0 3px 8px rgba(0, 0, 0, 0.32);
 }
 
-/* Subtle warm metallic bounce reflection from the brass cradle onto the desk plane */
-.cradle-desk-reflection {
-  position: absolute;
-  bottom: -17px;
-  left: 50%;
-  width: 64%;
-  height: 14px;
-  transform: translateX(-50%);
-  border-radius: 50%;
-  background: radial-gradient(
-    ellipse at 50% 20%,
-    var(--brass-bounce) 0%,
-    transparent 74%
-  );
-  filter: blur(6px);
-  pointer-events: none;
-  z-index: 1;
-}
-
-.studio[data-theme='dark'] .desk-shadow-cast {
-  background: radial-gradient(
-    ellipse at center,
-    rgba(0, 0, 0, 0.74) 0%,
-    rgba(0, 0, 0, 0.36) 55%,
-    transparent 78%
-  );
-}
-
-.studio[data-theme='dark'] .desk-shadow-contact {
-  background: radial-gradient(
-    ellipse at center,
-    rgba(0, 0, 0, 0.92) 0%,
-    rgba(0, 0, 0, 0.55) 60%,
-    transparent 88%
-  );
-}
-
-/* ================================
-   SOLID OAK / WALNUT ENCLOSURE
-   ================================ */
-.clock-enclosure {
+/* ==========================================================================
+   3D REVERSO MONOLITH & CHASSIS
+   ========================================================================== */
+.monolith-viewport {
   position: relative;
-  width: min(82vw, 680px);
-  aspect-ratio: 1.44 / 1;
-  max-height: 74vh;
-  padding: clamp(13px, 1.85vw, 20px);
-  border-radius: clamp(34px, 4.8vw, 54px);
+  width: 100%;
+  height: 100%;
+  perspective: var(--persp);
+  perspective-origin: 50% 50%;
+}
+
+.monolith-card {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  border-radius: clamp(14px, 2vw, 22px);
+  padding: clamp(5px, 0.75vw, 8px);
+  transform-style: preserve-3d;
   background: linear-gradient(
-    148deg,
-    var(--wood-hi) 0%,
-    var(--wood-mid) 44%,
-    var(--wood-lo) 82%,
-    var(--wood-deep) 100%
+    140deg,
+    var(--brass-hi) 0%,
+    var(--brass-mid) 36%,
+    var(--brass-lo) 74%,
+    var(--brass-deep) 100%
   );
   box-shadow:
-    0 24px 48px rgba(18, 12, 6, 0.24),
-    0 6px 14px rgba(18, 12, 6, 0.16),
-    inset 0 2px 3px rgba(255, 248, 232, 0.45),
-    inset 2px 0 4px rgba(255, 244, 218, 0.22),
-    inset -2px -4px 7px rgba(46, 26, 8, 0.52);
-  overflow: hidden;
-  user-select: none;
-  -webkit-user-select: none;
-  pointer-events: none;
-  transition: box-shadow 0.6s ease;
+    0 24px 52px rgba(20, 14, 6, 0.22),
+    0 8px 18px rgba(20, 14, 6, 0.14),
+    inset 0 1px 1px rgba(255, 250, 232, 0.55),
+    inset 0 -1px 2px rgba(42, 28, 8, 0.45);
+  transition: box-shadow 0.7s ease;
 }
 
-/* Subtle horizontal laminated bamboo/oak end-grain strata (authentic to physical Author Clock) */
-.wood-laminate {
+.studio[data-theme='dark'] .monolith-card {
+  box-shadow:
+    0 28px 60px rgba(0, 0, 0, 0.62),
+    0 8px 20px rgba(0, 0, 0, 0.42),
+    inset 0 1px 1px rgba(242, 214, 152, 0.3),
+    inset 0 -1px 2px rgba(0, 0, 0, 0.8);
+}
+
+/* Subtle metallic specular sheen across the thin brass bezel rim */
+.chassis-rim {
   position: absolute;
   inset: 0;
   border-radius: inherit;
-  background:
-    repeating-linear-gradient(
-      0deg,
-      var(--wood-ply-dark) 0px,
-      transparent 1.5px,
-      transparent 5.5px,
-      var(--wood-ply-light) 6.5px,
-      transparent 8px,
-      transparent 13px
-    );
-  opacity: 0.72;
   pointer-events: none;
-}
-
-/* Procedural SVG organic horizontal wood grain overlay */
-.wood-grain-layer {
-  position: absolute;
-  inset: -4px;
-  border-radius: inherit;
-  filter: var(--wood-filter);
-  opacity: 0.92;
-  mix-blend-mode: multiply;
-  pointer-events: none;
-}
-
-.studio[data-theme='dark'] .wood-grain-layer {
-  opacity: 0.85;
-}
-
-/* Subtle live specular sheen reacting to ambient pointer angle */
-.wood-sheen-layer {
-  position: absolute;
-  inset: 0;
-  border-radius: inherit;
   background: radial-gradient(
-    circle 520px at var(--ptr-x) var(--ptr-y),
-    rgba(255, 248, 228, 0.18) 0%,
+    circle 420px at var(--ptr-x) var(--ptr-y),
+    rgba(255, 250, 228, 0.38) 0%,
     transparent 62%
   );
-  pointer-events: none;
+  opacity: 0.75;
 }
 
-.studio[data-theme='dark'] .wood-sheen-layer {
-  background: radial-gradient(
-    circle 460px at var(--ptr-x) var(--ptr-y),
-    rgba(255, 224, 166, 0.12) 0%,
-    transparent 60%
-  );
-}
-
-/* CNC machined bevel rim highlight */
-.wood-chamfer-light {
+/* Tiny 6mm smoked-sapphire balance glimpse on front right flank */
+.side-escapement-slit {
   position: absolute;
-  inset: 1px;
-  border-radius: inherit;
-  border: 1.5px solid transparent;
-  background:
-    linear-gradient(148deg, rgba(255, 248, 232, 0.4) 0%, transparent 32%, transparent 68%, rgba(30, 16, 4, 0.46) 100%)
-    border-box;
-  -webkit-mask: linear-gradient(#fff 0 0) padding-box, linear-gradient(#fff 0 0);
-  -webkit-mask-composite: xor;
-  mask-composite: exclude;
-  pointer-events: none;
-}
-
-/* ================================
-   CHAMFERED MATTE ANTHRACITE BEZEL
-   ================================ */
-.bezel-outer {
-  position: relative;
-  z-index: 2;
-  width: 100%;
-  height: 100%;
-  padding: clamp(22px, 4.2%, 38px) clamp(24px, 4.8%, 44px) clamp(32px, 5.8%, 50px);
-  border-radius: clamp(23px, 3.3vw, 37px);
-  background: linear-gradient(164deg, var(--bezel-hi) 0%, var(--bezel-mid) 48%, var(--bezel-lo) 100%);
-  box-shadow:
-    0 1px 2px rgba(255, 242, 215, 0.24),
-    0 -1px 2px rgba(28, 16, 5, 0.55),
-    inset 0 1px 1px rgba(255, 255, 255, 0.14),
-    inset 0 -2px 6px rgba(0, 0, 0, 0.65);
-  display: flex;
-  flex-direction: column;
-}
-
-.bezel-slope {
-  flex: 1;
-  width: 100%;
-  height: 100%;
-  padding: clamp(4px, 0.7vw, 7px);
-  border-radius: clamp(13px, 1.8vw, 19px);
-  background: linear-gradient(180deg, var(--bezel-slope-top) 0%, #101113 48%, var(--bezel-slope-bot) 100%);
-  box-shadow:
-    inset 0 2px 4px rgba(0, 0, 0, 0.74),
-    0 1px 0 rgba(255, 255, 255, 0.09);
-  display: flex;
-}
-
-.screen-recess {
-  flex: 1;
-  width: 100%;
-  height: 100%;
-  border-radius: clamp(9px, 1.3vw, 14px);
+  right: 1.5px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 3.5px;
+  height: 28px;
+  border-radius: 2px;
+  background: #141210;
   overflow: hidden;
-  display: flex;
+  z-index: 6;
+  pointer-events: none;
+  opacity: 0.88;
 }
 
-/* Laser-debossed wordmark centered on lower bezel */
-.brand-deboss {
-  position: absolute;
-  bottom: clamp(8px, 1.9%, 15px);
-  left: 50%;
-  transform: translateX(-50%);
-  font-family: var(--font-book);
-  font-size: clamp(8.5px, 1.05vw, 11px);
-  font-weight: 500;
-  letter-spacing: 0.28em;
-  color: var(--brand-ink);
-  text-shadow: 0 1px 0 var(--brand-hi);
-  white-space: nowrap;
-}
-
-/* ================================
-   CARTA E-PAPER DISPLAY
-   ================================ */
-.eink-screen {
-  position: relative;
-  flex: 1;
+.slit-glint {
+  display: block;
   width: 100%;
   height: 100%;
-  padding: clamp(16px, 3.6%, 28px) clamp(24px, 5.4%, 46px) clamp(16px, 3.4%, 26px);
-  background: radial-gradient(
-    ellipse 86% 80% at 50% 42%,
-    var(--eink-center) 0%,
-    var(--eink-mid) 62%,
-    var(--eink-edge) 100%
-  );
-  box-shadow: var(--eink-recess-shadow);
+  background: linear-gradient(180deg, var(--ruby) 0%, var(--brass-hi) 48%, var(--ruby) 100%);
+  opacity: 0.55;
+  animation: balancePulse 0.8s ease-in-out infinite alternate;
+}
+
+@keyframes balancePulse {
+  from {
+    opacity: 0.25;
+    transform: translateY(-2px);
+  }
+  to {
+    opacity: 0.85;
+    transform: translateY(2px);
+  }
+}
+
+.face {
+  position: absolute;
+  inset: clamp(5px, 0.75vw, 8px);
+  border-radius: clamp(10px, 1.4vw, 16px);
+  overflow: hidden;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+}
+
+/* ==========================================================================
+   FRONT READING FACE — 340GSM COTTON RAG PAPER & VANDERCOOK LETTERPRESS
+   ========================================================================== */
+.face-front {
   display: flex;
   flex-direction: column;
   justify-content: space-between;
-  overflow: hidden;
-  transition: background 0.55s ease, box-shadow 0.55s ease;
+  padding: clamp(22px, 4.2%, 40px) clamp(26px, 5.8%, 54px) clamp(20px, 3.8%, 34px);
+  background: radial-gradient(ellipse 90% 85% at 46% 36%, var(--paper-a) 0%, var(--paper-b) 60%, var(--paper-c) 100%);
+  box-shadow:
+    inset 0 2px 6px rgba(18, 14, 8, 0.08),
+    inset 0 0 0 1px rgba(255, 252, 244, 0.45);
+  transition: background 0.85s ease;
+  z-index: 2;
 }
 
-.eink-fiber {
+.studio[data-theme='dark'] .face-front {
+  box-shadow:
+    inset 0 2px 10px rgba(0, 0, 0, 0.52),
+    inset 0 0 0 1px rgba(228, 182, 105, 0.08);
+}
+
+.paper-grain {
   position: absolute;
   inset: 0;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='p'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23p)' opacity='0.55'/%3E%3C/svg%3E");
-  background-repeat: repeat;
-  opacity: 0.065;
-  mix-blend-mode: multiply;
   pointer-events: none;
+  opacity: 0.065;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='p'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.82' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23p)' opacity='0.5'/%3E%3C/svg%3E");
+  mix-blend-mode: multiply;
 }
 
-.studio[data-theme='dark'] .eink-fiber {
+.studio[data-theme='dark'] .paper-grain {
   opacity: 0.045;
   mix-blend-mode: screen;
 }
 
-.eink-ambient-sheen {
+.paper-sheen {
   position: absolute;
   inset: 0;
   pointer-events: none;
-  background: linear-gradient(
-    132deg,
-    rgba(255, 255, 255, 0.16) 0%,
-    transparent 42%,
-    rgba(0, 0, 0, 0.04) 100%
-  );
-}
-
-.studio[data-theme='dark'] .eink-ambient-sheen {
   background: radial-gradient(
-    ellipse 90% 60% at 50% 0%,
-    rgba(248, 218, 158, 0.065) 0%,
-    transparent 70%
+    ellipse 70% 60% at var(--ptr-x) var(--ptr-y),
+    rgba(255, 255, 255, 0.22) 0%,
+    transparent 65%
   );
+  opacity: 0.55;
 }
 
-/* Authentic electrophoretic two-phase e-ink flash veil */
-.eink-flash-veil {
-  position: absolute;
-  inset: 0;
-  z-index: 6;
-  pointer-events: none;
-  opacity: 0;
-  background: var(--eink-ink-bold);
+.studio[data-theme='dark'] .paper-sheen {
+  background: radial-gradient(
+    ellipse 75% 65% at 28% 8%,
+    rgba(229, 180, 102, 0.08) 0%,
+    transparent 68%
+  );
+  opacity: 1;
 }
 
-.eink-screen.refreshing .eink-flash-veil {
-  animation: epaperFlash 0.34s cubic-bezier(0.4, 0, 0.2, 1);
-}
-
-.eink-screen.refreshing .quote-text,
-.eink-screen.refreshing .quote-attribution,
-.eink-screen.refreshing .clock-time {
-  animation: epaperSettle 0.36s ease-out;
-}
-
-@keyframes epaperFlash {
-  0% {
-    opacity: 0;
-  }
-  28% {
-    opacity: 0.14;
-  }
-  58% {
-    opacity: 0.03;
-  }
-  100% {
-    opacity: 0;
-  }
-}
-
-@keyframes epaperSettle {
-  0% {
-    opacity: 0.85;
-  }
-  32% {
-    opacity: 0.22;
-    filter: contrast(1.35);
-  }
-  100% {
-    opacity: 1;
-    filter: contrast(1);
-  }
-}
-
-/* Screen typography */
-.screen-header {
+/* Quiet archival mono timestamp (NO blinking colon) */
+.front-header {
   position: relative;
   z-index: 2;
   display: flex;
-  justify-content: center;
+  justify-content: flex-start;
   align-items: center;
   flex-shrink: 0;
 }
 
-.clock-time {
-  font-family: var(--font-book);
-  font-size: clamp(14px, 1.9vw, 19.5px);
-  font-weight: 700;
-  letter-spacing: 0.035em;
-  color: var(--eink-ink-bold);
+.front-time {
+  font-family: var(--font-mono);
+  font-size: clamp(12.5px, 1.35vw, 15px);
+  font-weight: 500;
+  letter-spacing: 0.14em;
+  color: var(--ink-muted);
   font-variant-numeric: tabular-nums;
-  font-optical-sizing: auto;
 }
 
-.quote-stage {
+/* Quote zone with zero-blur Vandercook brass proof roller reveal */
+.front-quote-zone {
   position: relative;
   z-index: 2;
   flex: 1;
+  display: grid;
+  align-items: center;
+  padding: clamp(10px, 2.2%, 22px) 0;
+  overflow: hidden;
+}
+
+.quote-layer {
+  grid-area: 1 / 1;
+  width: 100%;
+  height: 100%;
   display: flex;
   align-items: center;
-  padding: clamp(10px, 2.4%, 20px) 0;
-  overflow: hidden;
+}
+
+.quote-layer-old {
+  opacity: 0;
+  pointer-events: none;
+  z-index: 1;
+}
+
+.quote-layer-current {
+  z-index: 2;
 }
 
 .quote-text {
   width: 100%;
+  max-width: 58ch;
   font-family: var(--font-book);
   font-weight: 400;
   font-optical-sizing: auto;
-  color: var(--eink-ink);
+  color: var(--ink-body);
   text-align: left;
   text-wrap: pretty;
   hanging-punctuation: first last;
+  overflow-wrap: break-word;
   hyphens: none;
-  word-break: normal;
 }
 
-/* Generous editorial book presence on desktop */
 .quote-text[data-tier='xs'] {
-  font-size: clamp(22px, 3.45vw, 35px);
-  line-height: 1.3;
+  font-size: clamp(24px, 3.6vw, 40px);
+  line-height: 1.24;
 }
 
 .quote-text[data-tier='short'] {
-  font-size: clamp(19.5px, 2.95vw, 30px);
-  line-height: 1.35;
+  font-size: clamp(20px, 2.9vw, 32px);
+  line-height: 1.3;
 }
 
 .quote-text[data-tier='medium'] {
-  font-size: clamp(17px, 2.42vw, 25px);
-  line-height: 1.38;
+  font-size: clamp(17.5px, 2.4vw, 26px);
+  line-height: 1.36;
 }
 
 .quote-text[data-tier='long'] {
-  font-size: clamp(14.5px, 1.95vw, 20.5px);
+  font-size: clamp(15px, 1.98vw, 21.5px);
   line-height: 1.4;
 }
 
 .quote-text[data-tier='xlong'] {
-  font-size: clamp(13.5px, 1.72vw, 18px);
-  line-height: 1.4;
+  font-size: clamp(14px, 1.72vw, 18.5px);
+  line-height: 1.42;
 }
 
+/* Rubrication vermilion (Light) / brushed gold-copper foil (Dark) */
 .quote-text strong {
   font-weight: 700;
-  color: var(--eink-ink-bold);
+  color: var(--ink-rubric);
+  text-shadow: 0 0.5px 0 rgba(255, 255, 255, 0.25);
+  transition: color 0.8s ease;
 }
 
-.quote-attribution {
+.studio[data-theme='dark'] .quote-text strong {
+  text-shadow: 0 0 18px rgba(228, 182, 105, 0.14);
+}
+
+/* Wet-ink settle pulse when returning from changed backplate settings */
+.face-front.wet-ink .quote-text strong {
+  animation: wetInkSettle 0.36s ease-out;
+}
+
+@keyframes wetInkSettle {
+  0% {
+    opacity: 0.45;
+    transform: translateY(1px);
+  }
+  50% {
+    opacity: 1;
+    filter: brightness(1.18);
+  }
+  100% {
+    opacity: 1;
+    filter: brightness(1);
+    transform: translateY(0);
+  }
+}
+
+/* Vandercook Satin-Brass Proof Roller */
+.proof-roller {
+  position: absolute;
+  left: -6%;
+  right: -6%;
+  top: 0;
+  height: 14px;
+  z-index: 5;
+  pointer-events: none;
+  opacity: 0;
+  transform: translateY(-20px);
+}
+
+.proof-roller.active {
+  opacity: 1;
+}
+
+.roller-bar {
+  position: relative;
+  width: 100%;
+  height: 8px;
+  border-radius: 99px;
+  background: linear-gradient(180deg, #7c5e24 0%, #f4df9e 34%, #c29c4c 68%, #5e4414 100%);
+  box-shadow: 0 2px 6px rgba(18, 12, 4, 0.3);
+}
+
+.roller-bar::before,
+.roller-bar::after {
+  content: '';
+  position: absolute;
+  top: -3px;
+  width: 12px;
+  height: 14px;
+  border-radius: 3px;
+  background: linear-gradient(180deg, #6b4f1b, #e8cc7e 45%, #8a6a2a);
+}
+
+.roller-bar::before {
+  left: -4px;
+}
+
+.roller-bar::after {
+  right: -4px;
+}
+
+.roller-shadow-top {
+  position: absolute;
+  top: -12px;
+  left: 0;
+  right: 0;
+  height: 12px;
+  background: linear-gradient(180deg, transparent, rgba(20, 14, 6, 0.16));
+}
+
+.roller-shadow-bot {
+  position: absolute;
+  top: 8px;
+  left: 0;
+  right: 0;
+  height: 16px;
+  background: linear-gradient(180deg, rgba(20, 14, 6, 0.24), transparent);
+}
+
+/* Colophon: ONLY 20px hairline + Book Title & Author */
+.front-colophon {
   position: relative;
   z-index: 2;
   flex-shrink: 0;
   display: flex;
   flex-direction: column;
-  align-items: flex-end;
-  text-align: right;
-  gap: 2px;
-  font-family: var(--font-book);
-  color: var(--eink-meta);
+  align-items: flex-start;
+  gap: 8px;
 }
 
-.attr-hairline {
-  display: none;
-  width: 30px;
+.colophon-rule {
+  width: 22px;
   height: 1px;
-  background: var(--eink-hairline);
-  margin-bottom: 6px;
+  background: var(--ink-hairline);
 }
 
-.attr-author {
-  font-size: clamp(13px, 1.65vw, 17.5px);
-  font-weight: 500;
-  line-height: 1.24;
-  color: var(--eink-ink-bold);
-  opacity: 0.86;
+.colophon-lines {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 12px;
+  font-family: var(--font-book);
+  line-height: 1.25;
 }
 
-.attr-title {
-  font-size: clamp(12.5px, 1.55vw, 16.5px);
+.colophon-title {
+  font-size: clamp(14px, 1.65vw, 17px);
   font-style: italic;
   font-weight: 400;
-  line-height: 1.24;
-  opacity: 0.88;
+  color: var(--ink-body);
 }
 
-/* ================================
-   WEIGHTED SOLID BRASS CRADLE BASE
-   ================================ */
-.brass-cradle {
+.colophon-author {
+  font-size: clamp(13px, 1.48vw, 15.5px);
+  font-weight: 400;
+  color: var(--ink-muted);
+}
+
+/* Capillary 60-tick seconds track along bottom inner bevel lip */
+.seconds-track {
+  position: absolute;
+  left: clamp(22px, 5%, 48px);
+  right: clamp(22px, 5%, 48px);
+  bottom: 7px;
+  height: 6px;
+  pointer-events: none;
+  z-index: 3;
+}
+
+.seconds-ticks {
+  width: 100%;
+  height: 3px;
+  margin-top: 2px;
+  background: repeating-linear-gradient(
+    90deg,
+    var(--tick-color) 0px,
+    var(--tick-color) 1px,
+    transparent 1px,
+    transparent calc(100% / 59)
+  );
+  opacity: 0.72;
+}
+
+.seconds-pip {
+  position: absolute;
+  top: 0;
+  left: 0%;
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  transform: translateX(-50%);
+  background: var(--pip-color);
+  box-shadow: var(--pip-glow);
+  transition: left 0.45s cubic-bezier(0.22, 1, 0.36, 1), background 0.8s ease;
+}
+
+/* ==========================================================================
+   BACK EXHIBITION PLATE (180° REVERSO)
+   ========================================================================== */
+.face-back {
+  display: flex;
+  flex-direction: column;
+  visibility: hidden;
+  opacity: 0;
+  pointer-events: none;
+  background: linear-gradient(165deg, var(--back-plate-a) 0%, var(--back-plate-b) 100%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 250, 232, 0.25),
+    inset 0 -2px 8px rgba(0, 0, 0, 0.25);
+  z-index: 3;
+}
+
+/* Upper Exhibition Sapphire Window */
+.exhibition-window {
   position: relative;
-  z-index: 2;
-  width: 68%;
-  margin-top: -5px;
+  flex: 1.05;
   display: flex;
   flex-direction: column;
   align-items: center;
-  pointer-events: none;
-}
-
-.cradle-top-lip {
-  width: 96%;
-  height: 4px;
-  border-radius: 2px 2px 0 0;
-  background: linear-gradient(
-    90deg,
-    var(--brass-deep) 0%,
-    var(--brass-mid) 16%,
-    var(--brass-hi) 46%,
-    var(--brass-mid) 82%,
-    var(--brass-deep) 100%
-  );
-  opacity: 0.86;
-}
-
-.cradle-body {
-  position: relative;
+  justify-content: space-between;
+  padding: clamp(14px, 2.8%, 22px) clamp(18px, 3.8%, 32px);
   overflow: hidden;
-  width: 100%;
-  height: clamp(12px, 1.85vw, 18px);
-  border-radius: 2px 2px 9px 9px;
-  background:
-    repeating-linear-gradient(
-      90deg,
-      rgba(255, 248, 220, 0.08) 0px,
-      rgba(255, 248, 220, 0.08) 1px,
-      transparent 1px,
-      transparent 3px
-    ),
-    linear-gradient(
-      90deg,
-      var(--brass-lo) 0%,
-      var(--brass-mid) 14%,
-      var(--brass-hi) 34%,
-      var(--brass-mid) 56%,
-      var(--brass-hi) 76%,
-      var(--brass-lo) 94%,
-      var(--brass-deep) 100%
-    );
-  box-shadow:
-    inset 0 2px 2px rgba(42, 28, 6, 0.45),
-    inset 0 -2px 3px rgba(64, 44, 10, 0.48),
-    0 4px 10px rgba(24, 16, 6, 0.28);
+  border-bottom: 1px solid var(--back-border);
 }
 
-/* Live brushed-brass specular glint moving softly with pointer */
-.cradle-sheen {
+.movement-canvas {
   position: absolute;
   inset: 0;
-  background: radial-gradient(
-    ellipse 34% 140% at var(--ptr-x) 50%,
-    rgba(255, 250, 224, 0.45) 0%,
-    transparent 70%
-  );
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  display: block;
 }
 
-.cradle-felt {
-  width: 93%;
-  height: 3px;
-  border-radius: 0 0 4px 4px;
-  background: #1b1815;
+.engraved-caliber {
+  position: relative;
+  z-index: 2;
+  font-family: var(--font-mono);
+  font-size: clamp(9.5px, 1vw, 11px);
+  font-weight: 500;
+  letter-spacing: 0.26em;
+  color: rgba(244, 232, 202, 0.78);
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.65);
+  padding: 4px 10px;
+  border-radius: 99px;
+  background: rgba(18, 19, 22, 0.45);
+  backdrop-filter: blur(4px);
 }
 
-/* ================================
-   HOROLOGY KNURLED BRASS CROWN
-   (Absolute flank mount -> 0px center drift!)
-   ================================ */
-.brass-crown {
-  position: absolute;
-  left: calc(100% - 3px);
-  top: 50%;
-  transform: translateY(-50%);
-  z-index: 10;
-  display: flex;
+/* Live Enamel Time Aperture */
+.enamel-time-aperture {
+  position: relative;
+  z-index: 2;
+  display: inline-flex;
   align-items: center;
+  gap: 12px;
+  padding: 7px 16px;
+  border-radius: 99px;
+  background: var(--enamel-bg);
+  border: 1px solid rgba(214, 178, 102, 0.48);
+  box-shadow:
+    inset 0 2px 5px rgba(0, 0, 0, 0.7),
+    0 4px 14px rgba(0, 0, 0, 0.26);
+}
+
+.enamel-screw {
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 35%, #5b82b8, var(--blued-steel) 70%);
+}
+
+.back-live-time {
+  font-family: var(--font-mono);
+  font-size: clamp(14px, 1.8vw, 18px);
+  font-weight: 500;
+  letter-spacing: 0.1em;
+  color: var(--enamel-ink);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+/* Lower Bay: EXACTLY 3 Tactile Horology Controls */
+.controls-bay {
+  position: relative;
+  z-index: 3;
+  flex: 1;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  align-items: center;
+  gap: clamp(10px, 2vw, 18px);
+  padding: clamp(16px, 3%, 26px) clamp(18px, 3.6%, 32px);
+  background: var(--back-bay-bg);
+  transition: background 0.8s ease;
+}
+
+.mech-control {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  transform: translateY(10px);
+  opacity: 0;
+  transition:
+    transform 0.36s cubic-bezier(0.22, 1, 0.36, 1) calc(var(--stagger) * 45ms),
+    opacity 0.28s ease calc(var(--stagger) * 45ms);
+}
+
+.face-back.switches-bloom .mech-control {
+  transform: translateY(0);
+  opacity: 1;
+}
+
+.mech-label {
+  font-family: var(--font-ui);
+  font-size: clamp(11.5px, 1.15vw, 12.5px);
+  font-weight: 500;
+  letter-spacing: 0.02em;
+  color: var(--mech-label);
+}
+
+.mech-switch {
+  width: 100%;
+  min-height: 52px;
   border: none;
   background: transparent;
-  padding: 14px 8px 14px 0;
   cursor: pointer;
   outline: none;
   -webkit-tap-highlight-color: transparent;
 }
 
-.crown-collar {
+.mech-switch:focus-visible {
+  outline: 2px solid var(--brass-mid);
+  outline-offset: 4px;
+  border-radius: 12px;
+}
+
+/* Control 1: Dieter Rams Brass Slider (24h / AM·PM) */
+.switch-track {
+  position: relative;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  align-items: center;
+  width: 100%;
+  height: 52px;
+  padding: 4px;
+  border-radius: 12px;
+  background: var(--switch-track);
+  box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.14);
+}
+
+.switch-opt {
+  position: relative;
+  z-index: 2;
+  font-family: var(--font-ui);
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--switch-ink);
+  text-align: center;
+  transition: color 0.22s ease;
+  white-space: nowrap;
+}
+
+.slider-puck {
+  position: absolute;
+  top: 4px;
+  bottom: 4px;
+  left: 4px;
+  width: calc(50% - 4px);
+  border-radius: 9px;
+  background: linear-gradient(160deg, var(--brass-hi), var(--brass-mid));
+  box-shadow:
+    0 2px 6px rgba(0, 0, 0, 0.22),
+    inset 0 1px 0 rgba(255, 250, 232, 0.6);
+  display: flex;
+  justify-content: flex-end;
+  align-items: flex-start;
+  padding: 5px;
+  transition: transform 0.28s cubic-bezier(0.34, 1.32, 0.64, 1);
+}
+
+.rams-dot {
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: var(--rams-orange);
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.15);
+}
+
+.switch-slider[aria-checked='false'] .opt-a,
+.switch-slider[aria-checked='true'] .opt-b {
+  color: #1c160d;
+}
+
+.switch-slider[aria-checked='true'] .slider-puck {
+  transform: translateX(calc(100% + 0px));
+}
+
+/* Control 2: Revolving Cylindrical Brass Drum (TR / EN) */
+.drum-window {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 52px;
+  border-radius: 12px;
+  perspective: 360px;
+  background: var(--switch-track);
+  box-shadow: inset 0 2px 5px rgba(0, 0, 0, 0.16);
+  padding: 4px;
+}
+
+.drum-cylinder {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  transform-style: preserve-3d;
+  transition: transform 0.42s cubic-bezier(0.34, 1.36, 0.64, 1);
+}
+
+.switch-drum[aria-checked='true'] .drum-cylinder {
+  transform: rotateX(-180deg);
+}
+
+.drum-face {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  border-radius: 9px;
+  font-family: var(--font-ui);
+  font-size: 13.5px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  color: #1b150c;
+  background: linear-gradient(180deg, var(--brass-hi) 0%, var(--brass-mid) 55%, var(--brass-lo) 100%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 250, 232, 0.65),
+    0 2px 5px rgba(0, 0, 0, 0.18);
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+}
+
+.drum-en {
+  transform: rotateX(180deg);
+}
+
+/* Control 3: Domed Astronomical Disc (Daylight / Night) */
+.astro-housing {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  width: 100%;
+  height: 52px;
+  padding: 4px 12px;
+  border-radius: 12px;
+  background: var(--switch-track);
+  box-shadow: inset 0 2px 5px rgba(0, 0, 0, 0.16);
+}
+
+.astro-disc {
+  position: relative;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  overflow: hidden;
+  flex-shrink: 0;
+  border: 1.5px solid var(--brass-mid);
+  background: linear-gradient(135deg, #dce8f2 0%, #c8d8e6 50%, #1c2838 50%, #0d141e 100%);
+  transform: rotate(0deg);
+  transition: transform 0.62s cubic-bezier(0.22, 1, 0.36, 1);
+  box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.25);
+}
+
+.switch-astro[aria-checked='true'] .astro-disc {
+  transform: rotate(180deg);
+}
+
+.astro-sun {
+  position: absolute;
+  top: 5px;
+  left: 5px;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: #e4a938;
+  box-shadow: 0 0 6px rgba(228, 169, 56, 0.7);
+}
+
+.astro-moon {
+  position: absolute;
+  bottom: 5px;
+  right: 5px;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  box-shadow: inset -3px -1px 0 0 #f4e8ca;
+}
+
+.astro-text {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  font-family: var(--font-ui);
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--switch-ink);
+  line-height: 1.1;
+}
+
+.switch-astro[aria-checked='false'] .opt-night,
+.switch-astro[aria-checked='true'] .opt-day {
+  opacity: 0.4;
+  font-weight: 400;
+  font-size: 10.5px;
+}
+
+/* ==========================================================================
+   SOLE PHYSICAL CONTROL — KNURLED BRASS REVERSO CROWN
+   Desktop: right flank (3 o'clock) | Mobile Portrait: bottom center (6 o'clock)
+   ========================================================================== */
+.brass-crown {
+  position: absolute;
+  left: calc(100% - 2px);
+  top: 50%;
+  transform: translateY(-50%) translateX(calc(var(--crown-pull) * 9px));
+  z-index: 12;
+  display: flex;
+  align-items: center;
+  border: none;
+  background: transparent;
+  padding: 14px 10px 14px 0;
+  cursor: pointer;
+  outline: none;
+  touch-action: none;
+  -webkit-tap-highlight-color: transparent;
+  transition: filter 0.2s ease;
+}
+
+.crown-ruby-ring {
   width: 4px;
-  height: clamp(38px, 5.4vw, 50px);
-  border-radius: 0 2px 2px 0;
-  background: linear-gradient(180deg, var(--brass-deep) 0%, var(--brass-hi) 32%, var(--brass-lo) 76%, var(--brass-deep) 100%);
-  box-shadow: 1px 0 3px rgba(0, 0, 0, 0.4);
+  height: 36px;
+  border-radius: 1px;
+  background: var(--ruby);
+  opacity: calc(var(--crown-pull) * 0.95);
+  box-shadow: 0 0 8px rgba(155, 27, 48, 0.5);
+  transition: opacity 0.15s ease;
 }
 
 .crown-stem {
   width: 5px;
-  height: clamp(24px, 3.4vw, 32px);
-  background: linear-gradient(180deg, #422e0c 0%, #b8913c 42%, #684b16 80%, #2d1e07 100%);
+  height: 28px;
+  background: linear-gradient(180deg, var(--brass-deep) 0%, var(--brass-hi) 42%, var(--brass-lo) 82%, var(--brass-deep) 100%);
 }
 
 .crown-wheel {
   position: relative;
-  width: clamp(18px, 2.4vw, 24px);
-  height: clamp(58px, 8.2vw, 76px);
+  width: 22px;
+  height: 68px;
   border-radius: 3px 7px 7px 3px;
   overflow: hidden;
-  background: linear-gradient(
-    180deg,
-    var(--brass-lo) 0%,
-    var(--brass-hi) 24%,
-    var(--brass-mid) 48%,
-    var(--brass-lo) 78%,
-    var(--brass-deep) 100%
-  );
+  background: linear-gradient(180deg, var(--brass-lo) 0%, var(--brass-hi) 26%, var(--brass-mid) 52%, var(--brass-lo) 80%, var(--brass-deep) 100%);
   box-shadow:
-    4px 7px 14px rgba(18, 12, 4, 0.36),
+    4px 7px 14px rgba(18, 12, 4, 0.34),
     inset -2px 0 4px rgba(255, 248, 218, 0.55),
-    inset 1px 0 2px rgba(58, 38, 8, 0.6);
-  transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), filter 0.2s ease;
+    inset 1px 0 2px rgba(58, 38, 8, 0.58);
+  transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
-.crown-fluting {
+.crown-flutes {
   position: absolute;
   inset: 0;
   background: repeating-linear-gradient(
     180deg,
-    rgba(56, 37, 8, 0.46) 0px,
-    rgba(56, 37, 8, 0.46) 2px,
+    rgba(56, 37, 8, 0.44) 0px,
+    rgba(56, 37, 8, 0.44) 2px,
     rgba(255, 246, 206, 0.42) 2px,
     rgba(255, 246, 206, 0.42) 4.5px
   );
-  transition: background-position 0.32s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
-.crown-specular {
+.crown-highlight {
   position: absolute;
-  top: 12%;
-  bottom: 12%;
-  right: 3px;
-  width: 3px;
-  border-radius: 99px;
-  background: linear-gradient(180deg, transparent, rgba(255, 250, 230, 0.68), transparent);
+  inset: 0;
+  background: linear-gradient(180deg, transparent 0%, rgba(255, 255, 255, 0.65) 50%, transparent 100%);
+  transform: translateY(-100%);
+  opacity: 0;
+}
+
+.brass-crown.crown-glint .crown-highlight {
+  animation: crownGlint 0.9s ease-out;
+}
+
+@keyframes crownGlint {
+  0% {
+    opacity: 0;
+    transform: translateY(-100%);
+  }
+  40% {
+    opacity: 0.9;
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(100%);
+  }
 }
 
 .brass-crown:hover .crown-wheel,
 .brass-crown:focus-visible .crown-wheel {
-  filter: brightness(1.08);
-  transform: translateX(2px);
-}
-
-.brass-crown:active .crown-wheel {
-  transform: translateX(-1.5px);
-}
-
-.brass-crown[aria-expanded='true'] .crown-wheel {
   transform: translateX(2.5px);
-  filter: brightness(1.06);
-}
-
-.brass-crown[aria-expanded='true'] .crown-fluting {
-  background-position: 0 14px;
+  filter: brightness(1.08);
 }
 
 .brass-crown:focus-visible .crown-wheel {
   box-shadow:
     0 0 0 2.5px var(--brass-hi),
-    4px 7px 14px rgba(18, 12, 4, 0.36);
+    4px 7px 14px rgba(18, 12, 4, 0.34);
 }
 
-/* ================================
-   TACTILE HOROLOGY CONTROL CARD
-   (Never overlaps the quote display)
-   ================================ */
-.control-card {
-  position: absolute;
-  left: calc(100% + 42px);
-  top: 50%;
-  transform: translateY(-50%);
-  z-index: 30;
-  width: 248px;
-  padding: 14px 16px;
-  border-radius: 16px;
-  background: var(--card-bg);
-  border: 1px solid var(--card-border);
-  box-shadow: var(--card-shadow);
-  backdrop-filter: blur(16px);
-  -webkit-backdrop-filter: blur(16px);
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  font-family: var(--font-ui);
-  animation: cardSlideIn 0.22s cubic-bezier(0.22, 1, 0.36, 1);
-}
-
-.control-card[hidden] {
-  display: none;
-}
-
-@keyframes cardSlideIn {
-  from {
-    opacity: 0;
-    transform: translate(-10px, -50%);
-  }
-  to {
-    opacity: 1;
-    transform: translate(0, -50%);
+/* ==========================================================================
+   TABLET & LAPTOP (1024px)
+   ========================================================================== */
+@media (max-width: 1120px) {
+  .monolith-stage {
+    width: min(82vw, 640px);
+    max-height: 74dvh;
   }
 }
 
-.control-row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-}
-
-.control-label {
-  font-size: 12.5px;
-  font-weight: 500;
-  color: var(--card-label);
-  letter-spacing: 0.01em;
-  white-space: nowrap;
-}
-
-.control-divider {
-  width: 100%;
-  height: 1px;
-  background: var(--card-divider);
-}
-
-.rocker-group {
-  display: inline-grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 2px;
-  padding: 3px;
-  border-radius: 10px;
-  background: var(--rocker-track);
-  min-width: 128px;
-}
-
-.rocker-btn {
-  border: none;
-  background: transparent;
-  color: var(--rocker-text);
-  font-family: var(--font-ui);
-  font-size: 12px;
-  font-weight: 500;
-  padding: 6px 8px;
-  border-radius: 7px;
-  cursor: pointer;
-  white-space: nowrap;
-  transition: background 0.16s ease, color 0.16s ease, transform 0.12s ease;
-}
-
-.rocker-btn:hover {
-  background: rgba(128, 118, 102, 0.12);
-}
-
-.rocker-btn:active {
-  transform: scale(0.97);
-}
-
-.rocker-btn[aria-pressed='true'] {
-  background: var(--rocker-active-bg);
-  color: var(--rocker-active-text);
-  font-weight: 600;
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.18);
-}
-
-.rocker-btn:focus-visible {
-  outline: 2px solid var(--brass-mid);
-  outline-offset: 1px;
-}
-
-/* Medium / tablet viewports: dock control card neatly BELOW brass cradle with ample bottom clearance */
-@media (max-width: 1200px) {
-  .clock-enclosure {
-    width: min(76vw, 620px);
-    max-height: 60vh;
-  }
-
-  .clock-rig.drawer-open {
-    transform: translateY(-92px);
-  }
-
-  .control-card {
-    left: 50%;
-    top: calc(100% + 18px);
-    transform: translateX(-50%);
-    width: min(90vw, 310px);
-    padding: 12px 15px;
-    gap: 8px;
-    animation: cardSlideUp 0.22s cubic-bezier(0.22, 1, 0.36, 1);
-  }
-
-  @keyframes cardSlideUp {
-    from {
-      opacity: 0;
-      transform: translate(-50%, -8px);
-    }
-    to {
-      opacity: 1;
-      transform: translate(-50%, 0);
-    }
-  }
-}
-
-/* ================================
-   PORTRAIT / MOBILE VERTICAL FRAME
-   ================================ */
+/* ==========================================================================
+   MOBILE PORTRAIT (390px) — VERTICAL BROADSIDE + 6 O'CLOCK BRASS TAB
+   ========================================================================== */
 @media (max-width: 680px) and (orientation: portrait), (max-width: 520px) {
   .studio {
-    padding: 18px 34px 18px 18px;
+    padding: 16px 14px calc(28px + env(safe-area-inset-bottom));
   }
 
-  .desk-plane {
-    height: 27%;
+  .studio-desk {
+    height: 17%;
   }
 
-  .clock-rig {
-    transform: translateY(-2%);
+  .atmos-arm {
+    display: none;
   }
 
-  .clock-rig.drawer-open {
-    transform: translateY(-90px);
+  .monolith-stage {
+    width: min(90vw, 360px);
+    aspect-ratio: 3 / 4.35;
+    max-height: 78dvh;
   }
 
-  .clock-enclosure {
-    width: min(80vw, 340px);
-    aspect-ratio: 3 / 4.2;
-    max-height: 66vh;
-    padding: 11px;
-    border-radius: 30px;
+  .side-escapement-slit {
+    display: none;
   }
 
-  .bezel-outer {
-    padding: 18px 18px 28px;
-    border-radius: 21px;
+  .face-front {
+    padding: 20px 22px 26px;
   }
 
-  .eink-screen {
-    padding: 16px 18px 18px;
-  }
-
-  .screen-header {
-    justify-content: flex-end;
-  }
-
-  .clock-time {
-    font-size: 14.5px;
-    opacity: 0.85;
-  }
-
-  .quote-stage {
-    padding: 12px 0;
+  .front-time {
+    font-size: 13px;
   }
 
   .quote-text[data-tier='xs'] {
-    font-size: 24px;
+    font-size: 25px;
   }
-
   .quote-text[data-tier='short'] {
-    font-size: 20.5px;
+    font-size: 21px;
   }
-
   .quote-text[data-tier='medium'] {
-    font-size: 18px;
+    font-size: 18.5px;
   }
-
   .quote-text[data-tier='long'] {
-    font-size: 15.5px;
+    font-size: 16.5px;
   }
-
   .quote-text[data-tier='xlong'] {
-    font-size: 14px;
+    font-size: 15px;
   }
 
-  .quote-attribution {
-    align-items: flex-start;
-    text-align: left;
-  }
-
-  .attr-hairline {
-    display: block;
-  }
-
-  .attr-title {
-    font-size: 14.5px;
-    order: 2;
-  }
-
-  .attr-author {
-    font-size: 13.5px;
-    order: 3;
-    opacity: 0.82;
-  }
-
-  .brass-cradle {
-    width: 72%;
-  }
-
-  .control-card {
+  /* Move crown cleanly to 6 o'clock recessed horizontal brass lift tab (0px horizontal overflow!) */
+  .brass-crown {
     left: 50%;
-    top: calc(100% + 14px);
-    transform: translateX(-50%);
-    width: min(86vw, 290px);
+    top: calc(100% - 2px);
+    transform: translateX(-50%) translateY(calc(var(--crown-pull) * 6px));
+    flex-direction: column;
+    padding: 0 18px 14px;
+    min-width: 84px;
+    min-height: 48px;
+  }
+
+  .crown-ruby-ring {
+    width: 34px;
+    height: 3px;
+  }
+
+  .crown-stem {
+    width: 28px;
+    height: 4px;
+  }
+
+  .crown-wheel {
+    width: 64px;
+    height: 12px;
+    border-radius: 2px 2px 7px 7px;
+  }
+
+  .crown-flutes {
+    background: repeating-linear-gradient(
+      90deg,
+      rgba(56, 37, 8, 0.44) 0px,
+      rgba(56, 37, 8, 0.44) 2px,
+      rgba(255, 246, 206, 0.42) 2px,
+      rgba(255, 246, 206, 0.42) 4.5px
+    );
+  }
+
+  .brass-crown:hover .crown-wheel,
+  .brass-crown:focus-visible .crown-wheel {
+    transform: translateY(2px);
+  }
+
+  /* Backplate stacks 3 thumb-friendly controls vertically on narrow portrait */
+  .exhibition-window {
+    flex: 0.72;
+    padding: 14px 16px;
+  }
+
+  .controls-bay {
+    flex: 1.28;
+    grid-template-columns: 1fr;
+    gap: 10px;
+    padding: 14px 18px 18px;
+    align-content: center;
+  }
+
+  .mech-control {
+    flex-direction: row;
+    justify-content: space-between;
+    gap: 12px;
+  }
+
+  .mech-label {
+    font-size: 12.5px;
+    min-width: 78px;
+  }
+
+  .mech-switch {
+    max-width: 190px;
+    min-height: 50px;
+  }
+
+  .switch-track,
+  .drum-window,
+  .astro-housing {
+    height: 50px;
+  }
+
+  .shadow-cast {
+    bottom: -36px;
+  }
+
+  .shadow-contact {
+    bottom: -22px;
   }
 }
 
-/* Extra-narrow phone (320px–360px): preserve crisp breathing room between time, quote, and credit */
+/* ==========================================================================
+   EXTRA-NARROW COMPACT PHONE (320px–360px)
+   ========================================================================== */
 @media (max-width: 365px) {
   .studio {
-    padding: 14px 28px 14px 14px;
+    padding: 12px 10px calc(26px + env(safe-area-inset-bottom));
   }
 
-  .clock-enclosure {
-    width: min(80vw, 268px);
-    aspect-ratio: 3 / 4.35;
-    max-height: 68vh;
-    padding: 9px;
-    border-radius: 26px;
+  .monolith-stage {
+    width: calc(100vw - 20px);
+    aspect-ratio: 3 / 4.65;
+    max-height: 82dvh;
   }
 
-  .bezel-outer {
-    padding: 14px 14px 24px;
-    border-radius: 18px;
+  .face-front {
+    padding: 16px 16px 22px;
   }
 
-  .eink-screen {
-    padding: 13px 14px 14px;
-  }
-
-  .clock-time {
-    font-size: 13px;
-  }
-
-  .quote-stage {
-    padding: 12px 0;
+  .front-time {
+    font-size: 12px;
   }
 
   .quote-text[data-tier='xs'] {
-    font-size: 20px;
-    line-height: 1.32;
+    font-size: 21px;
   }
-
   .quote-text[data-tier='short'] {
-    font-size: 16.5px;
-    line-height: 1.36;
+    font-size: 18px;
   }
-
   .quote-text[data-tier='medium'] {
-    font-size: 15px;
-    line-height: 1.38;
+    font-size: 16px;
   }
-
   .quote-text[data-tier='long'] {
-    font-size: 13.5px;
-    line-height: 1.38;
+    font-size: 14.5px;
   }
-
   .quote-text[data-tier='xlong'] {
-    font-size: 12.5px;
-    line-height: 1.38;
+    font-size: 13.5px;
   }
 
-  .attr-title {
-    font-size: 13px;
+  .colophon-title {
+    font-size: 13.5px;
+  }
+  .colophon-author {
+    font-size: 12.5px;
   }
 
-  .attr-author {
-    font-size: 12.5px;
+  .controls-bay {
+    padding: 12px 14px 16px;
+    gap: 8px;
+  }
+
+  .mech-label {
+    font-size: 11.5px;
+    min-width: 68px;
+  }
+
+  .mech-switch {
+    max-width: 172px;
   }
 }
 
-/* Reduced motion: skip all transitions and e-ink animation cleanly */
+/* ==========================================================================
+   REDUCED MOTION
+   ========================================================================== */
 @media (prefers-reduced-motion: reduce) {
-  *,
-  *::before,
-  *::after {
-    animation-duration: 0.01ms !important;
-    animation-iteration-count: 1 !important;
-    transition-duration: 0.01ms !important;
+  .slit-glint,
+  .svg-gear-a,
+  .svg-gear-b,
+  .svg-balance {
+    animation: none !important;
+  }
+
+  .mech-control,
+  .slider-puck,
+  .drum-cylinder,
+  .astro-disc,
+  .seconds-pip {
+    transition-duration: 0.15s !important;
   }
 }

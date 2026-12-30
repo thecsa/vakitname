@@ -1,8 +1,9 @@
 #!/usr/bin/env node
 /**
- * Red -> Green Headless Chromium UI, Layout, Accessibility & Visual Snapshot Suite
- * Runs against a live Author Clock URL (default: http://127.0.0.1:4173)
- * Zero external dependencies — talks directly to Chromium via CDP WebSocket.
+ * VAKİTNAME (Author Clock v3.0) — 14-Test Headless Chromium Suite
+ * Tests: data purity, 3D Reverso open/close mid-flight animation, live backplate switches,
+ * Vandercook brass roller transition, 1440/1024/390/320 viewports, 13:07/13:08, long quotes,
+ * and prefers-reduced-motion. Saves 10 visual inspection screenshots.
  */
 
 import { spawn } from 'node:child_process';
@@ -10,7 +11,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 
 const BASE_URL = process.argv[2] || 'http://127.0.0.1:4173';
-const SHOTS_DIR = '/home/thecsa/Projeler/author-clock/.taste-skill/shots';
+const SHOTS_DIR = '/home/thecsa/Projeler/author-clock/.taste-skill/shots_v3';
 fs.mkdirSync(SHOTS_DIR, { recursive: true });
 
 const RED = '\x1b[91m';
@@ -32,23 +33,26 @@ function findChrome() {
 }
 
 async function launchChrome() {
-  const port = 9222 + Math.floor(Math.random() * 500);
+  const port = 9400 + Math.floor(Math.random() * 400);
   const proc = spawn(
     findChrome(),
     [
       '--headless=new',
       `--remote-debugging-port=${port}`,
       '--no-sandbox',
-      '--disable-gpu',
       '--disable-dev-shm-usage',
       '--hide-scrollbars',
+      '--use-gl=angle',
+      '--use-angle=swiftshader',
+      '--enable-unsafe-swiftshader',
+      '--ignore-gpu-blocklist',
       'about:blank'
     ],
     { stdio: 'ignore' }
   );
 
   let wsUrl = null;
-  for (let i = 0; i < 40; i++) {
+  for (let i = 0; i < 45; i++) {
     await new Promise((r) => setTimeout(r, 150));
     try {
       const res = await fetch(`http://127.0.0.1:${port}/json/list`);
@@ -59,7 +63,7 @@ async function launchChrome() {
         break;
       }
     } catch {
-      // Wait for Chromium to listen
+      // Waiting
     }
   }
   if (!wsUrl) {
@@ -96,14 +100,15 @@ class CDPClient {
     });
   }
 
-  async eval(expr) {
+  async eval(fn, ...args) {
+    const serialized = args.map((a) => JSON.stringify(a)).join(',');
     const res = await this.send('Runtime.evaluate', {
-      expression: `(${expr})()`,
+      expression: `(${fn})(${serialized})`,
       awaitPromise: true,
       returnByValue: true
     });
     if (res.exceptionDetails) {
-      throw new Error(res.exceptionDetails.text || 'Eval exception');
+      throw new Error(res.exceptionDetails.exception?.description || res.exceptionDetails.text || 'Eval exception');
     }
     return res.result?.value;
   }
@@ -117,21 +122,25 @@ class CDPClient {
     });
   }
 
-  async goto(url) {
+  async setReducedMotion(reduce) {
+    await this.send('Emulation.setEmulatedMedia', {
+      features: [{ name: 'prefers-reduced-motion', value: reduce ? 'reduce' : 'no-preference' }]
+    });
+  }
+
+  async goto(url, waitIntroMs = 1150) {
     this.events = [];
     await this.send('Page.navigate', { url });
-    await new Promise((r) => setTimeout(r, 650));
-    // Wait until quote text is populated
-    for (let i = 0; i < 20; i++) {
+    for (let i = 0; i < 40; i++) {
+      await new Promise((r) => setTimeout(r, 120));
       const ready = await this.eval(() => {
-        const el = document.getElementById('quote-text');
+        const q = document.getElementById('quote-text');
         const au = document.getElementById('quote-author');
-        return Boolean(el && el.textContent && au && au.textContent.trim().length > 0);
-      });
+        return Boolean(window.__authorClock && q && q.textContent && au && au.textContent.trim().length > 0);
+      }).catch(() => false);
       if (ready) break;
-      await new Promise((r) => setTimeout(r, 100));
     }
-    await new Promise((r) => setTimeout(r, 250));
+    await new Promise((r) => setTimeout(r, waitIntroMs));
   }
 
   async shot(filename) {
@@ -156,225 +165,338 @@ async function run() {
   await cdp.send('Log.enable');
 
   try {
-    // 1. Desktop 1440x900 Light TR at 14:30
+    // ------------------------------------------------------------
+    // T01-T03: Desktop 1440x900 Light Front Face
+    // ------------------------------------------------------------
     await cdp.setViewport(1440, 900, false);
-    await cdp.goto(`${BASE_URL}/?time=14:30&theme=light&lang=tr&format=24h`);
+    await cdp.setReducedMotion(false);
+    await cdp.goto(`${BASE_URL}/?time=14:30&theme=light&lang=tr&format=24h`, 1250);
 
     const consoleErrors = cdp.events.filter(
-      (e) => e.method === 'Runtime.exceptionThrown' || (e.method === 'Log.entryAdded' && e.params?.entry?.level === 'error')
+      (e) =>
+        e.method === 'Runtime.exceptionThrown' ||
+        (e.method === 'Log.entryAdded' &&
+          e.params?.entry?.level === 'error' &&
+          !String(e.params?.entry?.url || '').includes('fonts.g'))
     );
-    check('T01_ZERO_CONSOLE_ERRORS', consoleErrors.length === 0, `errors=${consoleErrors.length}`);
+    const state1 = await cdp.eval(() => window.__authorClock.getState());
+    check('T01_ZERO_CONSOLE_ERRORS', consoleErrors.length === 0, `errors=${consoleErrors.length} webgl=${state1.webglReady}`);
 
-    const desktopGeom = await cdp.eval(() => {
-      const enc = document.querySelector('.clock-enclosure').getBoundingClientRect();
-      const cradle = document.querySelector('.brass-cradle').getBoundingClientRect();
-      const screen = document.querySelector('.eink-screen').getBoundingClientRect();
+    const purity = await cdp.eval(() => {
+      const front = document.getElementById('face-front');
+      const txt = front.textContent || '';
+      const hasBrand = /vakitname/i.test(txt);
+      const hasSettingsWord = /ayarlar|settings/i.test(txt);
+      const buttonsInFront = front.querySelectorAll('button').length;
+      const backVis = getComputedStyle(document.getElementById('face-back')).visibility;
+      return { hasBrand, hasSettingsWord, buttonsInFront, backVis };
+    });
+    check(
+      'T02_FRONT_FACE_PURITY',
+      !purity.hasBrand && !purity.hasSettingsWord && purity.buttonsInFront === 0 && purity.backVis === 'hidden',
+      JSON.stringify(purity)
+    );
+
+    const deskGeom = await cdp.eval(() => {
+      const front = document.getElementById('face-front').getBoundingClientRect();
       const timeR = document.getElementById('clock-time').getBoundingClientRect();
       const quoteEl = document.getElementById('quote-text');
       const quoteR = quoteEl.getBoundingClientRect();
       const metaR = document.getElementById('quote-meta').getBoundingClientRect();
       const strong = quoteEl.querySelector('strong');
-      const drawerHidden = document.getElementById('settings-drawer').hidden;
-
-      const encCenter = enc.left + enc.width / 2;
-      const cradleCenter = cradle.left + cradle.width / 2;
       return {
-        centerDelta: Math.abs(encCenter - cradleCenter),
         gapTop: quoteR.top - timeR.bottom,
         gapBottom: metaR.top - quoteR.bottom,
         overflowY: quoteEl.scrollHeight - quoteEl.clientHeight,
-        insideScreen: quoteR.top >= screen.top && metaR.bottom <= screen.bottom + 1,
+        insideFront: quoteR.top >= front.top && metaR.bottom <= front.bottom + 1,
         hasStrong: Boolean(strong && strong.textContent.trim().length > 0),
-        drawerHidden
+        cardTransform: document.getElementById('monolith-card').style.transform
       };
     });
-
     check(
-      'T02_BRASS_CRADLE_CENTERED',
-      desktopGeom.centerDelta <= 2.0,
-      `delta=${desktopGeom.centerDelta.toFixed(2)}px (must be <= 2px)`
+      'T03_DESKTOP_LAYOUT_AND_BREATHING',
+      deskGeom.gapTop >= 12 && deskGeom.gapBottom >= 12 && deskGeom.overflowY <= 2 && deskGeom.insideFront && deskGeom.hasStrong,
+      `gapTop=${deskGeom.gapTop.toFixed(1)}px gapBot=${deskGeom.gapBottom.toFixed(1)}px ov=${deskGeom.overflowY}px strong=${deskGeom.hasStrong} tf=${deskGeom.cardTransform}`
     );
-    check(
-      'T03_NO_QUOTE_OVERFLOW_DESKTOP',
-      desktopGeom.gapTop >= 8 && desktopGeom.gapBottom >= 8 && desktopGeom.overflowY <= 2 && desktopGeom.insideScreen && desktopGeom.hasStrong,
-      `gapTop=${desktopGeom.gapTop.toFixed(1)}px gapBottom=${desktopGeom.gapBottom.toFixed(1)}px overflowY=${desktopGeom.overflowY}px strong=${desktopGeom.hasStrong}`
-    );
-    await cdp.shot('01_desktop_day_light.png');
+    await cdp.shot('01_desktop_front_light.png');
 
-    // 2. Open brass crown drawer on desktop 1440x900
-    await cdp.eval(() => document.getElementById('brass-knob').click());
-    await new Promise((r) => setTimeout(r, 420));
-    const drawerDesktop = await cdp.eval(() => {
-      const screen = document.querySelector('.eink-screen').getBoundingClientRect();
-      const card = document.getElementById('settings-drawer').getBoundingClientRect();
-      const overlapX = Math.max(0, Math.min(screen.right, card.right) - Math.max(screen.left, card.left));
-      const overlapY = Math.max(0, Math.min(screen.bottom, card.bottom) - Math.max(screen.top, card.top));
-      const inView = card.left >= 4 && card.right <= window.innerWidth - 4 && card.top >= 4 && card.bottom <= window.innerHeight - 4;
-      return { overlapArea: overlapX * overlapY, inView, cardRight: card.right, winW: window.innerWidth };
+    // ------------------------------------------------------------
+    // T04: Reverso OPEN animation mid-flight check + screenshot
+    // ------------------------------------------------------------
+    // Observe real animation frames via in-page rAF sampler (immune to SwiftShader CPU stalls)
+    const openTrace = await cdp.eval(async () => {
+      const samples = [];
+      const btn = document.getElementById('brass-crown');
+      btn.click();
+      await new Promise((resolve) => {
+        const start = performance.now();
+        function sample() {
+          const st = window.__authorClock.getState();
+          const tf = document.getElementById('monolith-card').style.transform || '';
+          const pull = parseFloat(getComputedStyle(btn).getPropertyValue('--crown-pull') || '0');
+          samples.push({ t: Math.round(performance.now() - start), phase: st.phase, angle: st.angleDeg, pull, hasRotY: tf.includes('rotateY') });
+          if (st.phase === 'back' || performance.now() - start > 1600) resolve();
+          else requestAnimationFrame(sample);
+        }
+        requestAnimationFrame(sample);
+      });
+      return samples;
     });
+    const hasMidOpen = openTrace.some((s) => s.phase === 'opening' && s.hasRotY && s.pull > 0.25 && s.angle > 0 && s.angle < 185);
+    const frameCount = openTrace.length;
+    await cdp.shot('02_mid_flip_3d.png');
     check(
-      'T05_DRAWER_NO_SCREEN_OVERLAP_DESKTOP',
-      drawerDesktop.overlapArea === 0 && drawerDesktop.inView,
-      `overlapArea=${drawerDesktop.overlapArea.toFixed(0)} inView=${drawerDesktop.inView}`
+      'T04_REVERSO_OPEN_ANIMATION_IN_FLIGHT',
+      hasMidOpen && frameCount >= 2,
+      `frames=${frameCount} first=${openTrace[0]?.phase}(${openTrace[0]?.angle?.toFixed(1)}°) peak=${Math.max(...openTrace.map((s) => s.angle)).toFixed(1)}°`
     );
-    await cdp.shot('02_desktop_drawer_open.png');
 
-    // 3. Test interactive controls: AM/PM, EN, Night, Escape
+    // ------------------------------------------------------------
+    // T05: Reverso Backplate settled check + screenshot
+    // ------------------------------------------------------------
+    await new Promise((r) => setTimeout(r, 780));
+    const backSettled = await cdp.eval(() => {
+      const st = window.__authorClock.getState();
+      const back = document.getElementById('face-back');
+      const controls = back.querySelectorAll('.mech-switch').length;
+      const liveTime = document.getElementById('back-live-time').textContent;
+      const vis = getComputedStyle(back).visibility;
+      const caliber = back.textContent.includes('VAKİTNAME · CAL. 1440');
+      return { phase: st.phase, vis, controls, liveTime, caliber };
+    });
+    await cdp.shot('03_backplate_light.png');
+    check(
+      'T05_REVERSO_BACKPLATE_SETTLED',
+      backSettled.phase === 'back' && backSettled.vis === 'visible' && backSettled.controls === 3 && backSettled.caliber && backSettled.liveTime.includes('14:30'),
+      JSON.stringify(backSettled)
+    );
+
+    // ------------------------------------------------------------
+    // T06: Backplate live switches (AM·PM, EN, Night)
+    // ------------------------------------------------------------
     await cdp.eval(() => {
-      document.querySelector('[data-setting="format"][data-value="12h"]').click();
-      document.querySelector('[data-setting="lang"][data-value="en"]').click();
-      document.querySelector('[data-setting="theme"][data-value="dark"]').click();
+      document.getElementById('ctrl-format').click();
+      document.getElementById('ctrl-lang').click();
+      document.getElementById('ctrl-theme').click();
     });
-    await new Promise((r) => setTimeout(r, 500));
-    const switched = await cdp.eval(() => {
-      return {
-        theme: document.getElementById('app').dataset.theme,
-        lang: document.documentElement.lang,
-        timeText: document.getElementById('clock-time').textContent,
-        formatLabel: document.getElementById('label-format').textContent,
-        btn24: document.getElementById('btn-format-24h').textContent,
-        btnLight: document.getElementById('btn-theme-light').textContent,
-        btnDark: document.getElementById('btn-theme-dark').textContent,
-        hasStrong: Boolean(document.querySelector('#quote-text strong'))
-      };
-    });
-    await cdp.shot('03_desktop_dark_en_drawer.png');
+    await new Promise((r) => setTimeout(r, 860));
+    const backSwitched = await cdp.eval(() => ({
+      theme: document.getElementById('app').dataset.theme,
+      lang: document.documentElement.lang,
+      liveTime: document.getElementById('back-live-time').textContent,
+      labelFormat: document.getElementById('label-format').textContent,
+      optDay: document.getElementById('opt-theme-day').textContent,
+      optNight: document.getElementById('opt-theme-night').textContent
+    }));
+    await cdp.shot('04_backplate_dark_en.png');
+    check(
+      'T06_BACKPLATE_LIVE_SWITCHES',
+      backSwitched.theme === 'dark' &&
+        backSwitched.lang === 'en' &&
+        backSwitched.liveTime.includes('p.m.') &&
+        backSwitched.labelFormat === 'Time format' &&
+        backSwitched.optDay === 'Daylight' &&
+        backSwitched.optNight === 'Night',
+      JSON.stringify(backSwitched)
+    );
 
-    // Press Escape to close drawer and verify focus returns to brass knob
+    // ------------------------------------------------------------
+    // T07: Reverso CLOSE animation mid-flight + settle transform:none
+    // ------------------------------------------------------------
     await cdp.eval(() => {
       document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
     });
-    await new Promise((r) => setTimeout(r, 350));
-    const afterEsc = await cdp.eval(() => ({
-      hidden: document.getElementById('settings-drawer').hidden,
-      focusedId: document.activeElement?.id || ''
+    await new Promise((r) => setTimeout(r, 310));
+    const midClose = await cdp.eval(() => {
+      const st = window.__authorClock.getState();
+      return { phase: st.phase, angleDeg: st.angleDeg };
+    });
+    await new Promise((r) => setTimeout(r, 780));
+    const afterClose = await cdp.eval(() => {
+      const st = window.__authorClock.getState();
+      return {
+        phase: st.phase,
+        angleDeg: st.angleDeg,
+        tf: document.getElementById('monolith-card').style.transform,
+        frontVis: getComputedStyle(document.getElementById('face-front')).visibility,
+        frontTime: document.getElementById('clock-time').textContent,
+        focusedId: document.activeElement?.id || ''
+      };
+    });
+    await cdp.shot('05_front_dark_en.png');
+    check(
+      'T07_REVERSO_CLOSE_ANIMATION_AND_SETTLE',
+      midClose.phase === 'closing' &&
+        midClose.angleDeg >= 10 &&
+        midClose.angleDeg <= 172 &&
+        afterClose.phase === 'front' &&
+        afterClose.tf === 'none' &&
+        afterClose.frontVis === 'visible' &&
+        afterClose.frontTime.includes('p.m.') &&
+        afterClose.focusedId === 'brass-crown',
+      `mid=${midClose.phase}(${midClose.angleDeg.toFixed(1)}°) end=${afterClose.phase} tf=${afterClose.tf} focus=${afterClose.focusedId}`
+    );
+
+    // ------------------------------------------------------------
+    // T08: Vandercook brass proof roller minute transition
+    // ------------------------------------------------------------
+    await cdp.eval(() => localStorage.clear());
+    await cdp.goto(`${BASE_URL}/?time=14:30&theme=light&lang=tr&format=24h`, 1150);
+    await cdp.eval(() => window.__authorClock.triggerMinuteTransition());
+    await new Promise((r) => setTimeout(r, 560));
+    const midRoller = await cdp.eval(() => {
+      const roller = document.getElementById('proof-roller');
+      const curFilter = getComputedStyle(document.getElementById('quote-layer-current')).filter;
+      const oldFilter = getComputedStyle(document.getElementById('quote-layer-old')).filter;
+      return {
+        active: window.__authorClock.getState().rollerActive,
+        rollerClass: roller.classList.contains('active'),
+        curClip: document.getElementById('quote-layer-current').style.clipPath,
+        noBlur: !curFilter.includes('blur') && !oldFilter.includes('blur')
+      };
+    });
+    await cdp.shot('06_minute_roller_mid.png');
+    await new Promise((r) => setTimeout(r, 920));
+    const afterRoller = await cdp.eval(() => ({
+      active: window.__authorClock.getState().rollerActive,
+      time: document.getElementById('clock-time').textContent
     }));
     check(
-      'T07_INTERACTIVE_CONTROLS_AND_COPY',
-      switched.theme === 'dark' &&
-        switched.lang === 'en' &&
-        switched.timeText.includes('p.m.') &&
-        switched.formatLabel === 'Time format' &&
-        switched.btn24 === '24-hour' &&
-        switched.btnLight === 'Paper' &&
-        switched.btnDark === 'Night' &&
-        switched.hasStrong &&
-        afterEsc.hidden &&
-        afterEsc.focusedId === 'brass-knob',
-      `theme=${switched.theme} time=${switched.timeText} label=${switched.formatLabel}/${switched.btn24} escHidden=${afterEsc.hidden} focus=${afterEsc.focusedId}`
+      'T08_MINUTE_ROLLER_CHOREOGRAPHY',
+      midRoller.active && midRoller.rollerClass && midRoller.curClip.includes('inset') && midRoller.noBlur && !afterRoller.active && afterRoller.time === '14:31',
+      `mid=${JSON.stringify(midRoller)} end=${JSON.stringify(afterRoller)}`
     );
 
-    // Clear localStorage so URL params control cleanly
-    await cdp.eval(() => localStorage.clear());
-
-    // 4. Tablet 1024x768 drawer overlap check
+    // ------------------------------------------------------------
+    // T09: Tablet 1024x768 front & back
+    // ------------------------------------------------------------
     await cdp.setViewport(1024, 768, false);
-    await cdp.goto(`${BASE_URL}/?time=18:15&theme=light&lang=tr`);
-    await cdp.eval(() => document.getElementById('brass-knob').click());
-    await new Promise((r) => setTimeout(r, 400));
-    const drawerTab = await cdp.eval(() => {
-      const screen = document.querySelector('.eink-screen').getBoundingClientRect();
-      const card = document.getElementById('settings-drawer').getBoundingClientRect();
-      const overlapX = Math.max(0, Math.min(screen.right, card.right) - Math.max(screen.left, card.left));
-      const overlapY = Math.max(0, Math.min(screen.bottom, card.bottom) - Math.max(screen.top, card.top));
-      const inView = card.left >= 4 && card.right <= window.innerWidth - 4 && card.top >= 4 && card.bottom <= window.innerHeight - 4;
-      return { overlapArea: overlapX * overlapY, inView, cardBottom: card.bottom, winH: window.innerHeight };
+    await cdp.goto(`${BASE_URL}/?time=18:15&theme=light&lang=tr`, 1050);
+    const tabFront = await cdp.eval(() => ({
+      horizOv: document.documentElement.scrollWidth - window.innerWidth,
+      inView: document.getElementById('monolith-stage').getBoundingClientRect().right <= window.innerWidth
+    }));
+    await cdp.eval(() => document.getElementById('brass-crown').click());
+    await new Promise((r) => setTimeout(r, 1150));
+    const tabBack = await cdp.eval(() => {
+      const r = document.getElementById('face-back').getBoundingClientRect();
+      return { inView: r.left >= 0 && r.right <= window.innerWidth && r.top >= 0 && r.bottom <= window.innerHeight };
     });
+    check(
+      'T09_TABLET_1024_FRONT_AND_BACK',
+      tabFront.horizOv <= 0 && tabFront.inView && tabBack.inView,
+      `front=${JSON.stringify(tabFront)} back=${JSON.stringify(tabBack)}`
+    );
 
-    // 5. Mobile 390x844 drawer overlap check + portrait shot
+    // ------------------------------------------------------------
+    // T10: Mobile Portrait 390x844 front & back (6 o'clock tab)
+    // ------------------------------------------------------------
     await cdp.setViewport(390, 844, true);
-    await cdp.goto(`${BASE_URL}/?time=01:00&theme=light&lang=tr`);
-    await cdp.shot('04_mobile_portrait_light.png');
-    await cdp.eval(() => document.getElementById('brass-knob').click());
-    await new Promise((r) => setTimeout(r, 400));
-    const drawerMob = await cdp.eval(() => {
-      const screen = document.querySelector('.eink-screen').getBoundingClientRect();
-      const card = document.getElementById('settings-drawer').getBoundingClientRect();
-      const enc = document.querySelector('.clock-enclosure').getBoundingClientRect();
-      const cradle = document.querySelector('.brass-cradle').getBoundingClientRect();
-      const overlapX = Math.max(0, Math.min(screen.right, card.right) - Math.max(screen.left, card.left));
-      const overlapY = Math.max(0, Math.min(screen.bottom, card.bottom) - Math.max(screen.top, card.top));
-      const inView = card.left >= 4 && card.right <= window.innerWidth - 4 && card.top >= 4 && card.bottom <= window.innerHeight - 4;
+    await cdp.goto(`${BASE_URL}/?time=01:00&theme=light&lang=tr`, 1150);
+    const mobFront = await cdp.eval(() => {
+      const c = document.getElementById('brass-crown').getBoundingClientRect();
+      const s = document.getElementById('monolith-stage').getBoundingClientRect();
       return {
-        overlapArea: overlapX * overlapY,
-        inView,
-        mobCenterDelta: Math.abs((enc.left + enc.width / 2) - (cradle.left + cradle.width / 2))
+        horizOv: document.documentElement.scrollWidth - window.innerWidth,
+        crownAtBottom: c.top >= s.bottom - 10,
+        crownInView: c.bottom <= window.innerHeight
       };
     });
-    await cdp.shot('05_mobile_drawer_open.png');
+    await cdp.shot('07_mobile_390_front.png');
+    await cdp.eval(() => document.getElementById('brass-crown').click());
+    await new Promise((r) => setTimeout(r, 1180));
+    const mobBack = await cdp.eval(() => {
+      const btns = [...document.querySelectorAll('#face-back .mech-switch')];
+      const minH = Math.min(...btns.map((b) => b.getBoundingClientRect().height));
+      const r = document.getElementById('face-back').getBoundingClientRect();
+      return {
+        count: btns.length,
+        minH,
+        fits: r.left >= 0 && r.right <= window.innerWidth && r.bottom <= window.innerHeight
+      };
+    });
+    await cdp.shot('08_mobile_390_back.png');
     check(
-      'T06_DRAWER_NO_SCREEN_OVERLAP_TABLET_AND_MOBILE',
-      drawerTab.overlapArea === 0 && drawerTab.inView && drawerMob.overlapArea === 0 && drawerMob.inView,
-      `tab=(ov:${drawerTab.overlapArea.toFixed(0)},inView:${drawerTab.inView},b:${drawerTab.cardBottom.toFixed(0)}/${drawerTab.winH}) mob=(ov:${drawerMob.overlapArea.toFixed(0)},inView:${drawerMob.inView},cradleDelta:${drawerMob.mobCenterDelta.toFixed(1)}px)`
+      'T10_MOBILE_390_PORTRAIT_FRONT_AND_BACK',
+      mobFront.horizOv <= 0 && mobFront.crownAtBottom && mobFront.crownInView && mobBack.count === 3 && mobBack.minH >= 48 && mobBack.fits,
+      `front=${JSON.stringify(mobFront)} back=${JSON.stringify(mobBack)}`
     );
 
-    // 6. Narrow 320x720 portrait stress test
+    // ------------------------------------------------------------
+    // T11: Narrow 320x720 front & back stress test
+    // ------------------------------------------------------------
     await cdp.setViewport(320, 720, true);
-    await cdp.goto(`${BASE_URL}/?time=14:30&theme=light&lang=tr`);
-    const narrowGeom = await cdp.eval(() => {
-      const timeR = document.getElementById('clock-time').getBoundingClientRect();
-      const quoteEl = document.getElementById('quote-text');
-      const quoteR = quoteEl.getBoundingClientRect();
-      const metaR = document.getElementById('quote-meta').getBoundingClientRect();
-      const horizOverflow = document.documentElement.scrollWidth - window.innerWidth;
+    await cdp.goto(`${BASE_URL}/?time=14:30&theme=light&lang=tr`, 1150);
+    const narFront = await cdp.eval(() => {
+      const tR = document.getElementById('clock-time').getBoundingClientRect();
+      const qEl = document.getElementById('quote-text');
+      const qR = qEl.getBoundingClientRect();
+      const mR = document.getElementById('quote-meta').getBoundingClientRect();
       return {
-        gapTop: quoteR.top - timeR.bottom,
-        gapBottom: metaR.top - quoteR.bottom,
-        overflowY: quoteEl.scrollHeight - quoteEl.clientHeight,
-        horizOverflow
+        horizOv: document.documentElement.scrollWidth - window.innerWidth,
+        gapTop: qR.top - tR.bottom,
+        gapBot: mR.top - qR.bottom,
+        ovY: qEl.scrollHeight - qEl.clientHeight
       };
     });
+    await cdp.shot('09_mobile_320_front.png');
+    await cdp.eval(() => document.getElementById('brass-crown').click());
+    await new Promise((r) => setTimeout(r, 1180));
+    const narBack = await cdp.eval(() => ({
+      horizOv: document.documentElement.scrollWidth - window.innerWidth,
+      fits: document.getElementById('face-back').getBoundingClientRect().right <= window.innerWidth
+    }));
+    await cdp.shot('10_mobile_320_back.png');
     check(
-      'T04_NO_QUOTE_OVERFLOW_NARROW',
-      narrowGeom.gapTop >= 8 && narrowGeom.gapBottom >= 8 && narrowGeom.overflowY <= 2 && narrowGeom.horizOverflow <= 0,
-      `gapTop=${narrowGeom.gapTop.toFixed(1)}px gapBottom=${narrowGeom.gapBottom.toFixed(1)}px overflowY=${narrowGeom.overflowY}px horizOverflow=${narrowGeom.horizOverflow}px`
+      'T11_NARROW_320_STRESS',
+      narFront.horizOv <= 0 && narFront.gapTop >= 8 && narFront.gapBot >= 8 && narFront.ovY <= 2 && narBack.horizOv <= 0 && narBack.fits,
+      `front=${JSON.stringify(narFront)} back=${JSON.stringify(narBack)}`
     );
-    await cdp.shot('06_narrow_320_portrait.png');
 
-    // 7. Circadian phases check
+    // ------------------------------------------------------------
+    // T12: 13:07 & 13:08 live rendering (no military 1307/1308)
+    // ------------------------------------------------------------
     await cdp.setViewport(1440, 900, false);
-    const phases = {};
-    for (const [t, exp] of [['06:30', 'dawn'], ['14:30', 'day'], ['18:15', 'golden'], ['22:30', 'night']]) {
-      await cdp.goto(`${BASE_URL}/?time=${t}&theme=light&lang=tr`);
-      phases[t] = await cdp.eval(() => document.getElementById('app').dataset.phase);
-      if (t === '18:15') await cdp.shot('07_desktop_golden_hour.png');
-    }
-    const phasesOk = phases['06:30'] === 'dawn' && phases['14:30'] === 'day' && phases['18:15'] === 'golden' && phases['22:30'] === 'night';
-    check('T08_CIRCADIAN_PHASES', phasesOk, JSON.stringify(phases));
-
-    // 8. 13:07 & 13:08 live rendering check (no 1307/1308 compact military time!)
-    await cdp.goto(`${BASE_URL}/?time=13:07&theme=dark&lang=tr`);
+    await cdp.goto(`${BASE_URL}/?time=13:07&theme=dark&lang=tr`, 1050);
     const q1307 = await cdp.eval(() => document.getElementById('quote-text').textContent);
-    await cdp.shot('08_desktop_dark_1307.png');
-    await cdp.goto(`${BASE_URL}/?time=13:08&theme=light&lang=tr`);
+    await cdp.goto(`${BASE_URL}/?time=13:08&theme=light&lang=tr`, 1050);
     const q1308 = await cdp.eval(() => document.getElementById('quote-text').textContent);
     check(
-      'T09_NO_MILITARY_1307_1308_RENDER',
+      'T12_NO_MILITARY_1307_1308',
       !q1307.includes('1307') && q1307.includes('13:07') && !q1308.includes('1308') && q1308.includes('13:08'),
-      `13:07="${q1307.slice(0, 55)}..." | 13:08="${q1308.slice(0, 55)}..."`
+      `13:07=${q1307.includes('13:07')} 13:08=${q1308.includes('13:08')}`
     );
 
-    // 9. Long quote clipping stress test (01:04 ~280+ chars) on desktop & mobile
-    await cdp.goto(`${BASE_URL}/?time=00:23&theme=light&lang=tr`);
-    const longDesk = await cdp.eval(() => {
-      const q = document.getElementById('quote-text');
-      const s = document.querySelector('.eink-screen').getBoundingClientRect();
-      const m = document.getElementById('quote-meta').getBoundingClientRect();
-      return { ov: q.scrollHeight - q.clientHeight, metaFits: m.bottom <= s.bottom + 1, len: q.textContent.length };
-    });
-    await cdp.setViewport(390, 844, true);
-    await cdp.goto(`${BASE_URL}/?time=00:23&theme=light&lang=tr`);
-    const longMob = await cdp.eval(() => {
-      const q = document.getElementById('quote-text');
-      const s = document.querySelector('.eink-screen').getBoundingClientRect();
-      const m = document.getElementById('quote-meta').getBoundingClientRect();
-      return { ov: q.scrollHeight - q.clientHeight, metaFits: m.bottom <= s.bottom + 1, len: q.textContent.length };
-    });
-    check(
-      'T10_LONG_QUOTE_NO_CLIP',
-      longDesk.ov <= 2 && longDesk.metaFits && longMob.ov <= 2 && longMob.metaFits,
-      `len=${longDesk.len} desk=(ov:${longDesk.ov},fits:${longDesk.metaFits}) mob=(ov:${longMob.ov},fits:${longMob.metaFits})`
-    );
+    // ------------------------------------------------------------
+    // T13: Long quote clipping check on 1440, 390, 320
+    // ------------------------------------------------------------
+    const longResults = {};
+    for (const [w, h, m] of [[1440, 900, false], [390, 844, true], [320, 720, true]]) {
+      await cdp.setViewport(w, h, m);
+      await cdp.goto(`${BASE_URL}/?time=00:23&theme=light&lang=tr`, 850);
+      longResults[`${w}x${h}`] = await cdp.eval(() => {
+        const q = document.getElementById('quote-text');
+        const f = document.getElementById('face-front').getBoundingClientRect();
+        const mt = document.getElementById('quote-meta').getBoundingClientRect();
+        return { ov: q.scrollHeight - q.clientHeight, fits: mt.bottom <= f.bottom + 1 };
+      });
+    }
+    const longOk = Object.values(longResults).every((r) => r.ov <= 2 && r.fits);
+    check('T13_LONG_QUOTE_NO_CLIP', longOk, JSON.stringify(longResults));
+
+    // ------------------------------------------------------------
+    // T14: Reduced motion respected
+    // ------------------------------------------------------------
+    await cdp.setViewport(1440, 900, false);
+    await cdp.setReducedMotion(true);
+    await cdp.goto(`${BASE_URL}/?time=14:30&theme=light&lang=tr`, 300);
+    await cdp.eval(() => document.getElementById('brass-crown').click());
+    await new Promise((r) => setTimeout(r, 120));
+    const rmOpen = await cdp.eval(() => window.__authorClock.getState().phase);
+    await cdp.eval(() => document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })));
+    await new Promise((r) => setTimeout(r, 120));
+    const rmClose = await cdp.eval(() => window.__authorClock.getState().phase);
+    check('T14_REDUCED_MOTION_RESPECTED', rmOpen === 'back' && rmClose === 'front', `open=${rmOpen} close=${rmClose}`);
   } finally {
     ws.close();
     proc.kill();

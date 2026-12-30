@@ -1,6 +1,8 @@
 export type Language = 'tr' | 'en';
 export type TimeFormat = '24h' | '12h';
 export type ThemeMode = 'light' | 'dark';
+export type DayPhase = 'dawn' | 'day' | 'golden' | 'night';
+export type ReversoPhase = 'front' | 'opening' | 'back' | 'closing' | 'scrubbing';
 
 export interface QuoteEntry {
   quote: string;
@@ -18,4 +20,25 @@ export interface ClockSettings {
   lang: Language;
   format: TimeFormat;
   theme: ThemeMode;
+}
+
+declare global {
+  interface Window {
+    __authorClock?: {
+      triggerMinuteTransition: () => void;
+      setTimeOverride: (hhmm: string | null) => void;
+      getState: () => {
+        phase: ReversoPhase;
+        angleDeg: number;
+        theme: ThemeMode;
+        lang: Language;
+        format: TimeFormat;
+        dayPhase: DayPhase;
+        webglReady: boolean;
+        rollerActive: boolean;
+        minuteKey: string;
+        reducedMotion: boolean;
+      };
+    };
+  }
 }

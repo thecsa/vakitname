@@ -1,4 +1,5 @@
 import './styles.css';
+import { horologyAudio } from './audio';
 import {
   formatDisplayTime,
   getDayPhase,
@@ -8,44 +9,53 @@ import {
   selectDailyQuote,
   splitHighlight
 } from './clock';
-import type { ClockSettings, Language, QuoteDataset, ThemeMode, TimeFormat } from './types';
+import { ExhibitionMovementCanvas } from './movement';
+import { ReversoController } from './reverso';
+import { HorologyScene } from './scene';
+import type { ClockSettings, Language, QuoteDataset, QuoteEntry, ThemeMode } from './types';
 
 const STORAGE_KEY = 'author-clock-settings-v1';
 
-const UI_COPY: Record<Language, {
-  formatLabel: string;
-  format24h: string;
-  format12h: string;
-  langLabel: string;
-  themeLabel: string;
-  themeLight: string;
-  themeDark: string;
-  crownAria: string;
-  drawerAria: string;
-  loading: string;
-}> = {
+const UI_COPY: Record<
+  Language,
+  {
+    formatLabel: string;
+    format24: string;
+    format12: string;
+    langLabel: string;
+    themeLabel: string;
+    themeDay: string;
+    themeNight: string;
+    crownOpenAria: string;
+    crownCloseAria: string;
+    backplateAria: string;
+    loading: string;
+  }
+> = {
   tr: {
     formatLabel: 'Saat biçimi',
-    format24h: '24 saat',
-    format12h: 'AM · PM',
+    format24: '24 saat',
+    format12: 'AM · PM',
     langLabel: 'Alıntı dili',
-    themeLabel: 'Ekran',
-    themeLight: 'Kâğıt',
-    themeDark: 'Gece',
-    crownAria: 'Saat ayarlarını aç',
-    drawerAria: 'Saat ayarları',
+    themeLabel: 'Baskı',
+    themeDay: 'Sabah',
+    themeNight: 'Gece',
+    crownOpenAria: 'Saat ayarlarını aç',
+    crownCloseAria: 'Saat ayarlarını kapat',
+    backplateAria: 'Saat ayarları',
     loading: 'Saat okunuyor…'
   },
   en: {
     formatLabel: 'Time format',
-    format24h: '24-hour',
-    format12h: 'AM · PM',
+    format24: '24-hour',
+    format12: 'AM · PM',
     langLabel: 'Quotes',
-    themeLabel: 'Display',
-    themeLight: 'Paper',
-    themeDark: 'Night',
-    crownAria: 'Open clock settings',
-    drawerAria: 'Clock settings',
+    themeLabel: 'Edition',
+    themeDay: 'Daylight',
+    themeNight: 'Night',
+    crownOpenAria: 'Open clock settings',
+    crownCloseAria: 'Close clock settings',
+    backplateAria: 'Clock settings',
     loading: 'Reading the time…'
   }
 };
@@ -75,7 +85,7 @@ function loadSettings(): ClockSettings {
     const raw = localStorage.getItem(STORAGE_KEY);
     if (raw) stored = JSON.parse(raw) as Partial<ClockSettings>;
   } catch {
-    // Ignore private mode / storage errors
+    // Ignore storage errors
   }
 
   return {
@@ -111,127 +121,211 @@ async function getDataset(lang: Language): Promise<QuoteDataset> {
   return data;
 }
 
-class AuthorClockApp {
+function renderQuoteInto(el: HTMLElement, entry: QuoteEntry | null): void {
+  el.textContent = '';
+  if (!entry) return;
+
+  const parts = splitHighlight(entry.quote, entry.highlight);
+  el.dataset.tier = getLengthTier(entry.quote);
+
+  if (parts.before) {
+    el.appendChild(document.createTextNode(parts.before));
+  }
+  if (parts.match) {
+    const strong = document.createElement('strong');
+    strong.textContent = parts.match;
+    el.appendChild(strong);
+  }
+  if (parts.after) {
+    el.appendChild(document.createTextNode(parts.after));
+  }
+}
+
+class VakitnameApp {
   private settings: ClockSettings;
-  private timerId: number | null = null;
+  private minuteTimerId: number | null = null;
+  private secondsIntervalId: number | null = null;
+  private manualTimeOverride: string | null = null;
   private lastMinuteKey = '';
-  private drawerOpen = false;
+  private currentEntry: QuoteEntry | null = null;
+  private dirtyFrontOnClose = false;
+  private rollerActive = false;
 
   private readonly stageEl = document.getElementById('app') as HTMLElement;
-  private readonly rigEl = document.getElementById('clock-rig') as HTMLElement;
-  private readonly screenEl = document.getElementById('eink-screen') as HTMLElement;
-  private readonly timeEl = document.getElementById('clock-time') as HTMLTimeElement;
+  private readonly webglCanvas = document.getElementById('webgl-canvas') as HTMLCanvasElement;
+  private readonly cardEl = document.getElementById('monolith-card') as HTMLElement;
+  private readonly frontEl = document.getElementById('face-front') as HTMLElement;
+  private readonly backEl = document.getElementById('face-back') as HTMLElement;
+  private readonly crownEl = document.getElementById('brass-crown') as HTMLButtonElement;
+
+  private readonly frontTimeEl = document.getElementById('clock-time') as HTMLTimeElement;
+  private readonly backTimeEl = document.getElementById('back-live-time') as HTMLTimeElement;
+  private readonly quoteLayerOld = document.getElementById('quote-layer-old') as HTMLElement;
+  private readonly quoteLayerCur = document.getElementById('quote-layer-current') as HTMLElement;
+  private readonly quoteOldEl = document.getElementById('quote-text-old') as HTMLElement;
   private readonly quoteEl = document.getElementById('quote-text') as HTMLElement;
   private readonly authorEl = document.getElementById('quote-author') as HTMLElement;
   private readonly titleEl = document.getElementById('quote-title') as HTMLElement;
-  private readonly knobEl = document.getElementById('brass-knob') as HTMLButtonElement;
-  private readonly drawerEl = document.getElementById('settings-drawer') as HTMLElement;
+  private readonly rollerEl = document.getElementById('proof-roller') as HTMLElement;
+  private readonly secondsPipEl = document.getElementById('seconds-pip') as HTMLElement;
 
-  private readonly labelFormatEl = document.getElementById('label-format') as HTMLElement;
-  private readonly btnFormat24hEl = document.getElementById('btn-format-24h') as HTMLButtonElement;
-  private readonly btnFormat12hEl = document.getElementById('btn-format-12h') as HTMLButtonElement;
-  private readonly labelLangEl = document.getElementById('label-lang') as HTMLElement;
-  private readonly labelThemeEl = document.getElementById('label-theme') as HTMLElement;
-  private readonly btnLightEl = document.getElementById('btn-theme-light') as HTMLButtonElement;
-  private readonly btnDarkEl = document.getElementById('btn-theme-dark') as HTMLButtonElement;
+  // Controls on backplate
+  private readonly ctrlFormat = document.getElementById('ctrl-format') as HTMLButtonElement;
+  private readonly ctrlLang = document.getElementById('ctrl-lang') as HTMLButtonElement;
+  private readonly ctrlTheme = document.getElementById('ctrl-theme') as HTMLButtonElement;
+
+  private readonly labelFormat = document.getElementById('label-format') as HTMLElement;
+  private readonly optFormat24 = document.getElementById('opt-format-24') as HTMLElement;
+  private readonly optFormat12 = document.getElementById('opt-format-12') as HTMLElement;
+  private readonly labelLang = document.getElementById('label-lang') as HTMLElement;
+  private readonly labelTheme = document.getElementById('label-theme') as HTMLElement;
+  private readonly optThemeDay = document.getElementById('opt-theme-day') as HTMLElement;
+  private readonly optThemeNight = document.getElementById('opt-theme-night') as HTMLElement;
+
+  private readonly scene: HorologyScene;
+  private readonly movement: ExhibitionMovementCanvas;
+  private readonly reverso: ReversoController;
 
   constructor() {
     this.settings = loadSettings();
+
+    const params = new URLSearchParams(window.location.search);
+    const tParam = params.get('time');
+    if (tParam && /^([01]\d|2[0-3]):([0-5]\d)$/.test(tParam)) {
+      this.manualTimeOverride = tParam;
+    }
+
+    // Initialize procedural Three.js PBR horology scene (auto-falls back cleanly if unavailable)
+    this.scene = new HorologyScene(this.webglCanvas);
+    this.stageEl.dataset.webgl = this.scene.isWebGLReady() ? 'ready' : 'fallback';
+    this.scene.setThemeTarget(this.settings.theme === 'dark' ? 1 : 0);
+
+    // Initialize crisp high-DPI exhibition Cal. 1440 horology movement inside backplate window
+    const movCanvas = document.getElementById('movement-canvas') as HTMLCanvasElement;
+    this.movement = new ExhibitionMovementCanvas(movCanvas);
+    this.movement.setTheme(this.settings.theme === 'dark');
+
+    // Initialize 180° Reverso controller coupled to Three.js scene
+    this.reverso = new ReversoController(
+      this.stageEl,
+      this.cardEl,
+      this.frontEl,
+      this.backEl,
+      this.crownEl,
+      this.scene,
+      {
+        onPhaseChange: (phase) => {
+          this.updateCrownAria();
+          if (phase === 'opening' || phase === 'back' || phase === 'scrubbing') {
+            this.movement.resize();
+            this.movement.start();
+          } else if (phase === 'front') {
+            this.movement.stop();
+          }
+        },
+        onSettledFront: () => {
+          this.updateCrownAria();
+          this.movement.stop();
+          if (this.dirtyFrontOnClose) {
+            this.dirtyFrontOnClose = false;
+            this.frontEl.classList.remove('wet-ink');
+            void this.frontEl.offsetWidth;
+            this.frontEl.classList.add('wet-ink');
+            window.setTimeout(() => this.frontEl.classList.remove('wet-ink'), 420);
+          }
+        },
+        onSettledBack: () => {
+          this.updateCrownAria();
+          this.movement.resize();
+          this.movement.start();
+          this.ctrlFormat.focus({ preventScroll: true });
+        }
+      }
+    );
+
+    window.addEventListener('resize', () => {
+      if (this.reverso.isOpen()) this.movement.resize();
+    });
+
     this.bindEvents();
     this.applySettingsUI();
+    this.exposeTestHook();
   }
 
   public async start(): Promise<void> {
     this.quoteEl.textContent = UI_COPY[this.settings.lang].loading;
     await this.renderNow(false);
-    this.scheduleNextTick();
+    this.reverso.playIntro();
+    this.scheduleNextMinute();
+    this.startSecondsTrack();
     this.registerServiceWorker();
   }
 
   private bindEvents(): void {
-    this.knobEl.addEventListener('click', (e) => {
+    this.ctrlFormat.addEventListener('click', (e) => {
       e.stopPropagation();
-      this.setDrawerOpen(!this.drawerOpen);
+      horologyAudio.playSwitchSlide();
+      this.settings.format = this.settings.format === '24h' ? '12h' : '24h';
+      this.dirtyFrontOnClose = true;
+      saveSettings(this.settings);
+      this.applySettingsUI();
+      this.updateClockDisplays(this.getCurrentDate());
     });
 
-    this.drawerEl.addEventListener('click', (e) => {
+    this.ctrlLang.addEventListener('click', (e) => {
       e.stopPropagation();
-      const target = (e.target as HTMLElement).closest<HTMLButtonElement>('.rocker-btn');
-      if (!target) return;
-      const key = target.dataset.setting as keyof ClockSettings | undefined;
-      const val = target.dataset.value;
-      if (!key || !val) return;
-      this.updateSetting(key, val);
+      horologyAudio.playDrumFlip();
+      this.settings.lang = this.settings.lang === 'tr' ? 'en' : 'tr';
+      this.dirtyFrontOnClose = true;
+      saveSettings(this.settings);
+      this.applySettingsUI();
+      void this.renderNow(false);
     });
 
-    document.addEventListener('click', () => {
-      if (this.drawerOpen) {
-        this.setDrawerOpen(false);
+    this.ctrlTheme.addEventListener('click', (e) => {
+      e.stopPropagation();
+      horologyAudio.playSwitchSlide();
+      this.settings.theme = this.settings.theme === 'light' ? 'dark' : 'light';
+      saveSettings(this.settings);
+      this.applySettingsUI();
+      this.scene.setThemeTarget(this.settings.theme === 'dark' ? 1 : 0);
+      this.movement.setTheme(this.settings.theme === 'dark');
+    });
+
+    // Click outside monolith closes backplate
+    this.stageEl.addEventListener('click', (e) => {
+      if (!this.reverso.isOpen()) return;
+      const target = e.target as HTMLElement;
+      if (!this.cardEl.contains(target) && !this.crownEl.contains(target)) {
+        this.reverso.close();
       }
     });
 
+    // Keyboard shortcuts: Escape closes, S toggles Reverso
     document.addEventListener('keydown', (e) => {
-      if (e.key === 'Escape' && this.drawerOpen) {
-        this.setDrawerOpen(false);
-        this.knobEl.focus();
+      if (e.key === 'Escape' && this.reverso.isOpen()) {
+        e.preventDefault();
+        this.reverso.close();
+        this.crownEl.focus({ preventScroll: true });
+      } else if ((e.key === 's' || e.key === 'S') && !e.metaKey && !e.ctrlKey && !e.altKey) {
+        this.reverso.toggle();
       }
     });
 
     document.addEventListener('visibilitychange', () => {
       if (!document.hidden) {
-        void this.renderNow(true);
-        this.scheduleNextTick();
+        void this.renderNow(false);
+        this.scheduleNextMinute();
       }
     });
-
-    // Subtle physical specular light response on fine-pointer desktops (wood + brushed brass)
-    const canHover = window.matchMedia && window.matchMedia('(hover: hover) and (pointer: fine)').matches;
-    const reducedMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    if (canHover && !reducedMotion) {
-      let rafPending = false;
-      let targetX = 50;
-      let targetY = 35;
-
-      window.addEventListener(
-        'pointermove',
-        (ev) => {
-          targetX = Math.max(8, Math.min(92, (ev.clientX / window.innerWidth) * 100));
-          targetY = Math.max(8, Math.min(88, (ev.clientY / window.innerHeight) * 100));
-          if (!rafPending) {
-            rafPending = true;
-            window.requestAnimationFrame(() => {
-              this.stageEl.style.setProperty('--ptr-x', `${targetX.toFixed(1)}%`);
-              this.stageEl.style.setProperty('--ptr-y', `${targetY.toFixed(1)}%`);
-              rafPending = false;
-            });
-          }
-        },
-        { passive: true }
-      );
-    }
   }
 
-  private setDrawerOpen(open: boolean): void {
-    this.drawerOpen = open;
-    this.drawerEl.hidden = !open;
-    this.rigEl.classList.toggle('drawer-open', open);
-    this.knobEl.setAttribute('aria-expanded', String(open));
-  }
-
-  private updateSetting(key: keyof ClockSettings, value: string): void {
-    if (key === 'format' && (value === '24h' || value === '12h')) {
-      this.settings.format = value as TimeFormat;
-    } else if (key === 'lang' && (value === 'tr' || value === 'en')) {
-      this.settings.lang = value as Language;
-    } else if (key === 'theme' && (value === 'light' || value === 'dark')) {
-      this.settings.theme = value as ThemeMode;
-    } else {
-      return;
-    }
-
-    saveSettings(this.settings);
-    this.applySettingsUI();
-    void this.renderNow(key === 'lang');
+  private updateCrownAria(): void {
+    const copy = UI_COPY[this.settings.lang];
+    const open = this.reverso.isOpen();
+    const label = open ? copy.crownCloseAria : copy.crownOpenAria;
+    this.crownEl.setAttribute('aria-label', label);
+    this.crownEl.title = label;
   }
 
   private applySettingsUI(): void {
@@ -239,105 +333,177 @@ class AuthorClockApp {
     document.documentElement.lang = this.settings.lang;
 
     const copy = UI_COPY[this.settings.lang];
-    this.labelFormatEl.textContent = copy.formatLabel;
-    this.btnFormat24hEl.textContent = copy.format24h;
-    this.btnFormat12hEl.textContent = copy.format12h;
-    this.labelLangEl.textContent = copy.langLabel;
-    this.labelThemeEl.textContent = copy.themeLabel;
-    this.btnLightEl.textContent = copy.themeLight;
-    this.btnDarkEl.textContent = copy.themeDark;
-    this.knobEl.setAttribute('aria-label', copy.crownAria);
-    this.knobEl.title = copy.crownAria;
-    this.drawerEl.setAttribute('aria-label', copy.drawerAria);
+    this.labelFormat.textContent = copy.formatLabel;
+    this.optFormat24.textContent = copy.format24;
+    this.optFormat12.textContent = copy.format12;
+    this.labelLang.textContent = copy.langLabel;
+    this.labelTheme.textContent = copy.themeLabel;
+    this.optThemeDay.textContent = copy.themeDay;
+    this.optThemeNight.textContent = copy.themeNight;
+    this.backEl.setAttribute('aria-label', copy.backplateAria);
 
-    const buttons = this.drawerEl.querySelectorAll<HTMLButtonElement>('.rocker-btn');
-    buttons.forEach((btn) => {
-      const k = btn.dataset.setting as keyof ClockSettings;
-      const v = btn.dataset.value;
-      btn.setAttribute('aria-pressed', String(this.settings[k] === v));
-    });
+    this.ctrlFormat.setAttribute('aria-checked', String(this.settings.format === '12h'));
+    this.ctrlLang.setAttribute('aria-checked', String(this.settings.lang === 'en'));
+    this.ctrlTheme.setAttribute('aria-checked', String(this.settings.theme === 'dark'));
+
+    this.updateCrownAria();
 
     const themeMeta = document.querySelector<HTMLMetaElement>('meta[name="theme-color"]');
     if (themeMeta) {
-      themeMeta.content = this.settings.theme === 'dark' ? '#141312' : '#e6dfd2';
+      themeMeta.content = this.settings.theme === 'dark' ? '#131210' : '#e2dad0';
     }
   }
 
   private getCurrentDate(): Date {
-    const params = new URLSearchParams(window.location.search);
-    const override = params.get('time');
-    if (override && /^([01]\d|2[0-3]):([0-5]\d)$/.test(override)) {
-      const [h, m] = override.split(':').map(Number);
+    if (this.manualTimeOverride) {
+      const [h, m] = this.manualTimeOverride.split(':').map(Number);
       const d = new Date();
-      d.setHours(h, m, 0, 0);
+      d.setHours(h, m, d.getSeconds(), d.getMilliseconds());
       return d;
     }
     return new Date();
   }
 
-  private async renderNow(animate: boolean): Promise<void> {
+  private updateClockDisplays(now: Date): void {
+    const formatted = formatDisplayTime(now, this.settings.format, this.settings.lang);
+    const minuteKey = getMinuteKey(now);
+    this.frontTimeEl.textContent = formatted;
+    this.frontTimeEl.dateTime = minuteKey;
+    this.backTimeEl.textContent = formatted;
+    this.backTimeEl.dateTime = minuteKey;
+  }
+
+  private async renderNow(useRollerTransition: boolean): Promise<void> {
     const now = this.getCurrentDate();
     const minuteKey = getMinuteKey(now);
-    const minuteChanged = minuteKey !== this.lastMinuteKey;
-    this.lastMinuteKey = minuteKey;
+    const dayPhase = getDayPhase(now);
 
-    this.stageEl.dataset.phase = getDayPhase(now);
-    this.timeEl.textContent = formatDisplayTime(now, this.settings.format, this.settings.lang);
-    this.timeEl.dateTime = minuteKey;
+    this.stageEl.dataset.phase = dayPhase;
+    this.scene.setDayPhase(dayPhase);
+    this.updateClockDisplays(now);
 
     try {
       const dataset = await getDataset(this.settings.lang);
-      const entry = selectDailyQuote(dataset, now);
+      const nextEntry = selectDailyQuote(dataset, now);
 
-      if (animate && (minuteChanged || true)) {
-        this.triggerEinkRefresh();
+      const isTopOfHour = now.getMinutes() === 0;
+      const shouldAnimate =
+        useRollerTransition &&
+        this.currentEntry !== null &&
+        nextEntry !== null &&
+        this.reverso.getPhase() === 'front' &&
+        !this.reverso.isReducedMotion();
+
+      if (shouldAnimate) {
+        if (isTopOfHour) this.scene.pulseHourChime();
+        this.runVandercookRoller(this.currentEntry!, nextEntry!, isTopOfHour ? 1380 : 1150);
+      } else {
+        renderQuoteInto(this.quoteEl, nextEntry);
+        this.authorEl.textContent = nextEntry?.author ?? '';
+        this.titleEl.textContent = nextEntry?.title ?? '';
       }
 
-      if (!entry) {
-        this.quoteEl.textContent = '';
-        this.authorEl.textContent = '';
-        this.titleEl.textContent = '';
-        return;
-      }
-
-      const parts = splitHighlight(entry.quote, entry.highlight);
-      this.quoteEl.dataset.tier = getLengthTier(entry.quote);
-      this.quoteEl.textContent = '';
-
-      if (parts.before) {
-        this.quoteEl.appendChild(document.createTextNode(parts.before));
-      }
-      if (parts.match) {
-        const strong = document.createElement('strong');
-        strong.textContent = parts.match;
-        this.quoteEl.appendChild(strong);
-      }
-      if (parts.after) {
-        this.quoteEl.appendChild(document.createTextNode(parts.after));
-      }
-
-      this.authorEl.textContent = entry.author;
-      this.titleEl.textContent = entry.title;
+      this.currentEntry = nextEntry;
+      this.lastMinuteKey = minuteKey;
     } catch (err) {
       console.error('Author Clock data error:', err);
     }
   }
 
-  private triggerEinkRefresh(): void {
-    this.screenEl.classList.remove('refreshing');
-    void this.screenEl.offsetWidth;
-    this.screenEl.classList.add('refreshing');
+  /**
+   * Zero-blur Vandercook satin-brass proof roller transition:
+   * Two razor-sharp live DOM layers split by synchronized clip-path curtains
+   * beneath a sweeping metallic proof cylinder.
+   */
+  private runVandercookRoller(oldEntry: QuoteEntry, nextEntry: QuoteEntry, durationMs: number): void {
+    this.rollerActive = true;
+    renderQuoteInto(this.quoteOldEl, oldEntry);
+    renderQuoteInto(this.quoteEl, nextEntry);
+    this.authorEl.textContent = nextEntry.author;
+    this.titleEl.textContent = nextEntry.title;
+
+    this.quoteLayerOld.style.opacity = '1';
+    this.quoteLayerOld.style.clipPath = 'inset(0% 0% 0% 0%)';
+    this.quoteLayerCur.style.clipPath = 'inset(0% 0% 100% 0%)';
+    this.rollerEl.classList.add('active');
+
+    const zoneHeight = Math.max(120, this.rollerEl.parentElement?.clientHeight || 220);
+    const start = performance.now();
+
+    const step = (now: number) => {
+      const t = Math.min(1, (now - start) / durationMs);
+      // Smooth press-roller ease
+      const p = t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
+      const pct = (p * 100).toFixed(2);
+      const invPct = ((1 - p) * 100).toFixed(2);
+
+      this.quoteLayerOld.style.clipPath = `inset(${pct}% 0% 0% 0%)`;
+      this.quoteLayerOld.style.opacity = String((1 - p * 0.55).toFixed(3));
+      this.quoteLayerCur.style.clipPath = `inset(0% 0% ${invPct}% 0%)`;
+      this.quoteLayerCur.style.transform = `translateY(${((1 - p) * 2.5).toFixed(2)}px)`;
+      this.rollerEl.style.transform = `translateY(${(p * zoneHeight - 5).toFixed(1)}px)`;
+
+      if (t < 1) {
+        requestAnimationFrame(step);
+      } else {
+        this.quoteLayerOld.style.opacity = '0';
+        this.quoteLayerOld.style.clipPath = 'none';
+        this.quoteLayerCur.style.clipPath = 'none';
+        this.quoteLayerCur.style.transform = 'none';
+        this.rollerEl.classList.remove('active');
+        this.rollerEl.style.transform = 'translateY(-20px)';
+        this.rollerActive = false;
+      }
+    };
+    requestAnimationFrame(step);
   }
 
-  private scheduleNextTick(): void {
-    if (this.timerId !== null) {
-      window.clearTimeout(this.timerId);
+  private startSecondsTrack(): void {
+    const updatePip = () => {
+      const s = new Date().getSeconds();
+      this.secondsPipEl.style.left = `${((s / 59) * 100).toFixed(2)}%`;
+    };
+    updatePip();
+    this.secondsIntervalId = window.setInterval(updatePip, 1000);
+  }
+
+  private scheduleNextMinute(): void {
+    if (this.minuteTimerId !== null) {
+      window.clearTimeout(this.minuteTimerId);
     }
     const wait = msUntilNextMinute(new Date());
-    this.timerId = window.setTimeout(() => {
+    this.minuteTimerId = window.setTimeout(() => {
       void this.renderNow(true);
-      this.scheduleNextTick();
+      this.scheduleNextMinute();
     }, wait);
+  }
+
+  private exposeTestHook(): void {
+    window.__authorClock = {
+      triggerMinuteTransition: () => {
+        if (!this.currentEntry) return;
+        const nextDate = this.getCurrentDate();
+        nextDate.setMinutes(nextDate.getMinutes() + 1);
+        this.manualTimeOverride = getMinuteKey(nextDate);
+        void this.renderNow(true);
+      },
+      setTimeOverride: (hhmm: string | null) => {
+        this.manualTimeOverride = hhmm;
+        void this.renderNow(false);
+      },
+      getState: () => ({
+        phase: this.reverso.getPhase(),
+        angleDeg: this.reverso.getAngleDeg(),
+        theme: this.settings.theme,
+        lang: this.settings.lang,
+        format: this.settings.format,
+        dayPhase: getDayPhase(this.getCurrentDate()),
+        webglReady: this.scene.isWebGLReady(),
+        rollerActive: this.rollerActive,
+        minuteKey: this.lastMinuteKey,
+        reducedMotion: this.reverso.isReducedMotion()
+      })
+    };
   }
 
   private registerServiceWorker(): void {
@@ -345,7 +511,13 @@ class AuthorClockApp {
       navigator.serviceWorker.register('./sw.js').catch(() => {});
     }
   }
+
+  public dispose(): void {
+    if (this.minuteTimerId !== null) window.clearTimeout(this.minuteTimerId);
+    if (this.secondsIntervalId !== null) window.clearInterval(this.secondsIntervalId);
+    this.scene.dispose();
+  }
 }
 
-const app = new AuthorClockApp();
+const app = new VakitnameApp();
 void app.start();

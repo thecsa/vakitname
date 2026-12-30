@@ -395,28 +395,44 @@ export const BRIDGES: Record<BridgeSpec['id'], BridgeSpec> = {
   },
 
   // 2. Slender Open-Arc Train Bridge linking ONLY center, third, and fourth
+  // Right flank near center stays trimmed to +10.5 px so barrel -> centerPinion mesh stays visually open.
   trainBridge: {
     id: 'trainBridge',
     label: 'Gear Train Bridge',
     polygon: [
-      { x: FOURTH_CENTER.x - 14, y: FOURTH_CENTER.y - 6 },
-      { x: FOURTH_CENTER.x - 4, y: FOURTH_CENTER.y - 16 },
-      { x: THIRD_CENTER.x - 14, y: THIRD_CENTER.y - 15 },
-      { x: THIRD_CENTER.x + 12, y: THIRD_CENTER.y - 15 },
-      { x: CENTER_CENTER.x - 4, y: CENTER_CENTER.y - 17 },
-      { x: CENTER_CENTER.x + 18, y: CENTER_CENTER.y - 10 },
-      { x: CENTER_CENTER.x + 18, y: CENTER_CENTER.y + 15 },
-      { x: CENTER_CENTER.x - 8, y: CENTER_CENTER.y + 17 },
+      { x: FOURTH_CENTER.x - 10, y: FOURTH_CENTER.y - 4 },
+      { x: FOURTH_CENTER.x - 4, y: FOURTH_CENTER.y - 13 },
+      { x: THIRD_CENTER.x - 12, y: THIRD_CENTER.y - 14 },
+      { x: THIRD_CENTER.x + 10, y: THIRD_CENTER.y - 13 },
+      { x: CENTER_CENTER.x - 4, y: CENTER_CENTER.y - 14 },
+      { x: CENTER_CENTER.x + 10.5, y: CENTER_CENTER.y - 6 },
+      { x: CENTER_CENTER.x + 10.5, y: CENTER_CENTER.y + 6 },
+      { x: CENTER_CENTER.x - 4, y: CENTER_CENTER.y + 14 },
       { x: CENTER_CENTER.x - 16, y: CENTER_CENTER.y + 2 },
-      { x: THIRD_CENTER.x + 2, y: THIRD_CENTER.y + 11 },
-      { x: FOURTH_CENTER.x + 14, y: FOURTH_CENTER.y + 12 },
-      { x: FOURTH_CENTER.x - 8, y: FOURTH_CENTER.y + 15 }
+      { x: THIRD_CENTER.x + 1, y: THIRD_CENTER.y + 11 },
+      { x: FOURTH_CENTER.x + 12, y: FOURTH_CENTER.y + 11 },
+      { x: FOURTH_CENTER.x - 6, y: FOURTH_CENTER.y + 12 }
     ],
     pivots: [CENTER_CENTER, THIRD_CENTER, FOURTH_CENTER],
     screws: [
-      { x: CENTER_CENTER.x + 10, y: CENTER_CENTER.y + 10, r: 4.8, angle: 0.92 },
-      { x: FOURTH_CENTER.x + 7, y: FOURTH_CENTER.y + 9, r: 4.2, angle: -0.45 },
-      { x: THIRD_CENTER.x + 5, y: THIRD_CENTER.y - 9, r: 4.2, angle: 1.55 }
+      {
+        x: CENTER_CENTER.x + (THIRD_CENTER.x - CENTER_CENTER.x) * 0.36,
+        y: CENTER_CENTER.y + (THIRD_CENTER.y - CENTER_CENTER.y) * 0.36,
+        r: 4.0,
+        angle: 0.92
+      },
+      {
+        x: CENTER_CENTER.x + (THIRD_CENTER.x - CENTER_CENTER.x) * 0.72,
+        y: CENTER_CENTER.y + (THIRD_CENTER.y - CENTER_CENTER.y) * 0.72,
+        r: 4.0,
+        angle: -0.45
+      },
+      {
+        x: THIRD_CENTER.x + (FOURTH_CENTER.x - THIRD_CENTER.x) * 0.5,
+        y: THIRD_CENTER.y + (FOURTH_CENTER.y - THIRD_CENTER.y) * 0.5,
+        r: 4.0,
+        angle: 1.55
+      }
     ],
     jewels: [
       { x: CENTER_CENTER.x, y: CENTER_CENTER.y, r: 6.8 },
@@ -450,26 +466,28 @@ export const BRIDGES: Record<BridgeSpec['id'], BridgeSpec> = {
     ]
   },
 
-  // 4. Minimal Hourglass Swiss Pallet Bridge (pont d'ancre)
+  // 4. Minimal Westward-Canted Swiss Pallet Bridge (pont d'ancre)
+  // Upper & lower feet cant left (x <= pallet.x + 1.5 for |dy| >= 12) so entry & exit ruby stones stay 100% open across ±5.5°!
   palletBridge: {
     id: 'palletBridge',
     label: 'Pallet Bridge',
     polygon: [
-      { x: PALLET_CENTER.x - 10, y: PALLET_CENTER.y - 25 },
-      { x: PALLET_CENTER.x + 10, y: PALLET_CENTER.y - 25 },
-      { x: PALLET_CENTER.x + 7.5, y: PALLET_CENTER.y - 7 },
-      { x: PALLET_CENTER.x + 8.5, y: PALLET_CENTER.y },
-      { x: PALLET_CENTER.x + 7.5, y: PALLET_CENTER.y + 7 },
-      { x: PALLET_CENTER.x + 10, y: PALLET_CENTER.y + 25 },
-      { x: PALLET_CENTER.x - 10, y: PALLET_CENTER.y + 25 },
-      { x: PALLET_CENTER.x - 7.5, y: PALLET_CENTER.y + 7 },
-      { x: PALLET_CENTER.x - 8.5, y: PALLET_CENTER.y },
-      { x: PALLET_CENTER.x - 7.5, y: PALLET_CENTER.y - 7 }
+      { x: PALLET_CENTER.x - 14.5, y: PALLET_CENTER.y - 26 },
+      { x: PALLET_CENTER.x + 0.5, y: PALLET_CENTER.y - 26 },
+      { x: PALLET_CENTER.x + 1.5, y: PALLET_CENTER.y - 12 },
+      { x: PALLET_CENTER.x + 7.5, y: PALLET_CENTER.y - 4.5 },
+      { x: PALLET_CENTER.x + 7.5, y: PALLET_CENTER.y + 4.5 },
+      { x: PALLET_CENTER.x + 1.5, y: PALLET_CENTER.y + 12 },
+      { x: PALLET_CENTER.x + 0.5, y: PALLET_CENTER.y + 26 },
+      { x: PALLET_CENTER.x - 14.5, y: PALLET_CENTER.y + 26 },
+      { x: PALLET_CENTER.x - 11.5, y: PALLET_CENTER.y + 11 },
+      { x: PALLET_CENTER.x - 7.8, y: PALLET_CENTER.y },
+      { x: PALLET_CENTER.x - 11.5, y: PALLET_CENTER.y - 11 }
     ],
     pivots: [PALLET_CENTER],
     screws: [
-      { x: PALLET_CENTER.x + 0.5, y: PALLET_CENTER.y - 17, r: 3.6, angle: -0.6 },
-      { x: PALLET_CENTER.x - 0.5, y: PALLET_CENTER.y + 17, r: 3.6, angle: 0.85 }
+      { x: PALLET_CENTER.x - 6.0, y: PALLET_CENTER.y - 19.0, r: 3.6, angle: -0.6 },
+      { x: PALLET_CENTER.x - 6.0, y: PALLET_CENTER.y + 19.0, r: 3.6, angle: 0.85 }
     ],
     jewels: [
       { x: PALLET_CENTER.x, y: PALLET_CENTER.y, r: 4.8 }
@@ -635,7 +653,7 @@ function smoothstep(t: number): number {
  */
 export function evaluateCaliberState(nowMs: number, windingState: WindingState): CaliberKinematics {
   const beatMs = ESCAPEMENT_SPEC.beatMs;
-  const safeNow = Math.max(0, nowMs);
+  const safeNow = Number.isFinite(nowMs) ? Math.max(0, nowMs) : 0;
   const halfLiftMs = ESCAPEMENT_SPEC.halfLiftMs;
   const liftEndMs = 2 * halfLiftMs;
   const dropEndMs = liftEndMs + 8;
@@ -764,7 +782,7 @@ export function verifyCaliberGeometry(): {
     const theta = Math.atan2(dvn.center.y - drv.center.y, dvn.center.x - drv.center.x);
     const drvErr = wrapMod(phases[drv.id].wheelPhase - theta, (2 * Math.PI) / drv.teeth);
     const dvnPhase = usePinion ? phases[dvn.id].pinionPhase : phases[dvn.id].wheelPhase;
-    const dvnErr = wrapMod(dvnPhase - (theta + Math.PI) - Math.PI / zDvn, (2 * Math.PI) / zDvn);
+    const dvnErr = wrapMod(dvnPhase - (theta + Math.PI) + Math.PI / zDvn, (2 * Math.PI) / zDvn);
     return Math.max(drvErr, dvnErr);
   };
   const meshPhaseErrors: Record<string, number> = {

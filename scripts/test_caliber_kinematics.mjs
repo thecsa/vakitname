@@ -16,7 +16,9 @@ import {
   applyCrownWind,
   computeMeshPhases,
   createInitialWindingState,
+  distPts,
   evaluateCaliberState,
+  isPointInPolygon,
   verifyCaliberGeometry
 } from '../src/caliber.ts';
 
@@ -68,12 +70,26 @@ const has5Bridges =
   expectedBridgeKeys.every((k) => actualBridgeKeys.includes(k)) &&
   !actualBridgeKeys.includes('balanceCock');
 const missingPivots = Object.entries(geo.pivotContainment).filter(([, ok]) => !ok).map(([k]) => k);
+const screwIssues = [];
+for (const [bName, bridge] of Object.entries(BRIDGES)) {
+  for (const sc of bridge.screws) {
+    if (!isPointInPolygon(sc, bridge.polygon)) {
+      screwIssues.push(`${bName}:screwOut(${sc.x.toFixed(1)},${sc.y.toFixed(1)})`);
+    }
+    for (const jw of bridge.jewels) {
+      const gap = distPts(sc, jw) - sc.r - jw.r;
+      if (gap < 2.4) {
+        screwIssues.push(`${bName}:chatonOverlap(gap=${gap.toFixed(2)})`);
+      }
+    }
+  }
+}
 check(
   'K03_ALL_8_PIVOTS_INSIDE_5_BRIDGES',
-  has5Bridges && missingPivots.length === 0 && Object.keys(geo.pivotContainment).length === 8,
-  has5Bridges && missingPivots.length === 0
-    ? '8/8 pivots contained in 5 bridges'
-    : `bridges=[${actualBridgeKeys.join(',')}] outside=[${missingPivots.join(',')}]`
+  has5Bridges && missingPivots.length === 0 && Object.keys(geo.pivotContainment).length === 8 && screwIssues.length === 0,
+  has5Bridges && missingPivots.length === 0 && screwIssues.length === 0
+    ? '8/8 pivots contained in 5 bridges, all screws clear of chatons'
+    : `bridges=[${actualBridgeKeys.join(',')}] outside=[${missingPivots.join(',')}] screws=[${screwIssues.join(',')}]`
 );
 
 // K04. All 5 bridge polygons fit cleanly inside virtual 720 x 300 caliber plate
@@ -138,6 +154,35 @@ const oppositeLiftSign =
   kLiftPostNext.balanceAngleRad < 0 &&
   kLiftPostNext.palletAngleRad > 0;
 
+// Boundary continuity across A_LIFT -> B_DROP and D_LOCK -> A_LIFT (±1e-6 ms)
+const eps = 1e-6;
+const liftBoundary = s.halfLiftMs;
+const rolloverBoundary = s.beatMs - s.halfLiftMs;
+const kLB1 = evaluateCaliberState(liftBoundary - eps, w0);
+const kLB2 = evaluateCaliberState(liftBoundary + eps, w0);
+const kRB1 = evaluateCaliberState(rolloverBoundary - eps, w0);
+const kRB2 = evaluateCaliberState(rolloverBoundary + eps, w0);
+const lbEscErrDeg = Math.abs(kLB2.escapeAngleRad - kLB1.escapeAngleRad) * RAD2DEG;
+const lbPalErrDeg = Math.abs(kLB2.palletAngleRad - kLB1.palletAngleRad) * RAD2DEG;
+const rbEscErrDeg = Math.abs(kRB2.escapeAngleRad - kRB1.escapeAngleRad) * RAD2DEG;
+const rbPalErrDeg = Math.abs(kRB2.palletAngleRad - kRB1.palletAngleRad) * RAD2DEG;
+const boundariesContinuous =
+  kLB1.phaseName === 'A_LIFT' &&
+  kLB2.phaseName === 'B_DROP' &&
+  kRB1.phaseName === 'D_LOCK' &&
+  kRB2.phaseName === 'A_LIFT' &&
+  lbEscErrDeg <= 1e-4 &&
+  lbPalErrDeg <= 1e-4 &&
+  rbEscErrDeg <= 1e-4 &&
+  rbPalErrDeg <= 1e-4;
+const kBadNaN = evaluateCaliberState(Number.NaN, w0);
+const kBadInf = evaluateCaliberState(Number.POSITIVE_INFINITY, w0);
+const badInputsSafe =
+  Number.isFinite(kBadNaN.escapeAngleRad) &&
+  Number.isFinite(kBadInf.escapeAngleRad) &&
+  kBadNaN.escapeAngleRad === kZero.escapeAngleRad &&
+  kBadInf.escapeAngleRad === kZero.escapeAngleRad;
+
 check(
   'K08_ZERO_CROSSING_SYNC_AND_PHASE_D_LOCK',
   kZero.phaseName === 'A_LIFT' &&
@@ -149,11 +194,14 @@ check(
     Math.abs(kNegHalf.balanceAngleRad * RAD2DEG + 250) < 1e-10 &&
     lockVel === 0 &&
     Math.abs(beatStepDeg - 12.0) <= 1e-10 &&
-    oppositeLiftSign,
+    oppositeLiftSign &&
+    boundariesContinuous &&
+    badInputsSafe,
   `t0=${kZero.phaseName}(bal=${kZero.balanceAngleRad.toExponential(1)},pal=${kZero.palletAngleRad.toExponential(1)}) ` +
     `t100=${kPosHalf.phaseName}(${(kPosHalf.balanceAngleRad * RAD2DEG).toFixed(2)}°) ` +
     `t300=${kNegHalf.phaseName}(${(kNegHalf.balanceAngleRad * RAD2DEG).toFixed(2)}°) ` +
-    `lockVel=${lockVel} stepDeg=${beatStepDeg.toFixed(6)} oppLift=${oppositeLiftSign}`
+    `lockVel=${lockVel} stepDeg=${beatStepDeg.toFixed(6)} oppLift=${oppositeLiftSign} ` +
+    `contErr=${Math.max(lbEscErrDeg, lbPalErrDeg, rbEscErrDeg, rbPalErrDeg).toExponential(2)}° badSafe=${badInputsSafe}`
 );
 
 // K09. Phase B Drop ruby spark at simMs = 10
@@ -230,14 +278,14 @@ for (const tc of testCases) {
     const drvPhase = phases[p.driver].wheelPhase;
     const dvnPhase = p.usePinion ? phases[p.driven].pinionPhase : phases[p.driven].wheelPhase;
 
-    // Exact static alignment at phase=0 (driver tooth tip -> θ; driven valley center -> θ+π)
+    // Exact static alignment at phase=0 (driver tooth tip -> θ; driven valley 0 center -> θ+π)
     const staticDrvErr = wrapMod(drvPhase - theta, (2 * Math.PI) / wDrv.teeth);
-    const staticDvnErr = wrapMod(dvnPhase - (theta + Math.PI) - Math.PI / p.zDriven, (2 * Math.PI) / p.zDriven);
+    const staticDvnErr = wrapMod(dvnPhase - (theta + Math.PI) + Math.PI / p.zDriven, (2 * Math.PI) / p.zDriven);
 
     // Exact dynamic tooth-into-valley interlocking at ANY timestamp t (and any crown wind!)
-    // Tooth phase distance of driver tip from θ + tooth phase distance of driven valley from θ+π ≡ 0 (mod 2π)
+    // Tooth phase distance of driver tip from θ + tooth phase distance of driven valley 0 from θ+π ≡ 0 (mod 2π)
     const drvRel = (angleField(kin, p.driver) + drvPhase - theta) * wDrv.teeth;
-    const dvnRel = (angleField(kin, p.driven) + dvnPhase - (theta + Math.PI) - Math.PI / p.zDriven) * p.zDriven;
+    const dvnRel = (angleField(kin, p.driven) + dvnPhase - (theta + Math.PI) + Math.PI / p.zDriven) * p.zDriven;
     const meshErr = wrapMod(drvRel + dvnRel, 2 * Math.PI);
 
     const err = Math.max(staticDrvErr, staticDvnErr, meshErr);
@@ -312,6 +360,20 @@ const bankSymmetric =
   Math.abs(upperOffsetDeg - s.alphaPDeg) <= 1e-10 &&
   Math.abs(lowerOffsetDeg - s.alphaPDeg) <= 1e-10;
 
+// Both entry & exit ruby stones stay strictly outside palletBridge polygon across -5.5°, 0°, +5.5°
+const rotStone = (local, deg) => {
+  const rad = deg * DEG2RAD;
+  return {
+    x: CALIBER_PIVOTS.pallet.x + local.x * Math.cos(rad) - local.y * Math.sin(rad),
+    y: CALIBER_PIVOTS.pallet.y + local.x * Math.sin(rad) + local.y * Math.cos(rad)
+  };
+};
+const stonesClearOfPalletBridge = [-s.alphaPDeg, 0, s.alphaPDeg].every(
+  (deg) =>
+    !isPointInPolygon(rotStone(s.entryStoneLocal, deg), BRIDGES.palletBridge.polygon) &&
+    !isPointInPolygon(rotStone(s.exitStoneLocal, deg), BRIDGES.palletBridge.polygon)
+);
+
 check(
   'K13_PALLET_STONES_ROLLER_AND_BANKING_PINS',
   Math.abs(entryR - 38.0) <= 1e-10 &&
@@ -319,8 +381,9 @@ check(
     Math.abs(spanDeg - 60.0) <= 1e-10 &&
     localBackErr <= 1e-10 &&
     k73.rollerAngleRad === k73.balanceAngleRad &&
-    bankSymmetric,
-  `entryR=${entryR.toFixed(6)} exitR=${exitR.toFixed(6)} span=${spanDeg.toFixed(6)}° localErr=${localBackErr.toExponential(2)} roller1to1=${k73.rollerAngleRad === k73.balanceAngleRad} bankSym=${bankSymmetric}`
+    bankSymmetric &&
+    stonesClearOfPalletBridge,
+  `entryR=${entryR.toFixed(6)} exitR=${exitR.toFixed(6)} span=${spanDeg.toFixed(6)}° localErr=${localBackErr.toExponential(2)} roller1to1=${k73.rollerAngleRad === k73.balanceAngleRad} bankSym=${bankSymmetric} clearOfBridge=${stonesClearOfPalletBridge}`
 );
 
 // K14. Loupe cadence modes & continuous zero-discontinuity switching
@@ -347,6 +410,23 @@ const zeroJump =
   afterSwitch.palletAngleRad === beforeSwitch.palletAngleRad &&
   afterSwitch.escapeAngleRad === beforeSwitch.escapeAngleRad;
 
+// Verify actual evaluateCaliberState() multi-beat Δescape angle scales cleanly from a clean beat lock
+const kStart = evaluateCaliberState(100, w0);
+const dEsc200_q = (evaluateCaliberState(advanceSimTime(100, 200, 0.25), w0).escapeAngleRad - kStart.escapeAngleRad) * RAD2DEG;
+const dEsc200_1 = (evaluateCaliberState(advanceSimTime(100, 200, 1), w0).escapeAngleRad - kStart.escapeAngleRad) * RAD2DEG;
+const dEsc200_10 = (evaluateCaliberState(advanceSimTime(100, 200, 10), w0).escapeAngleRad - kStart.escapeAngleRad) * RAD2DEG;
+const dEsc800_q = (evaluateCaliberState(advanceSimTime(100, 800, 0.25), w0).escapeAngleRad - kStart.escapeAngleRad) * RAD2DEG;
+const dEsc800_1 = (evaluateCaliberState(advanceSimTime(100, 800, 1), w0).escapeAngleRad - kStart.escapeAngleRad) * RAD2DEG;
+const dEsc800_10 = (evaluateCaliberState(advanceSimTime(100, 800, 10), w0).escapeAngleRad - kStart.escapeAngleRad) * RAD2DEG;
+const cadenceScalesEsc =
+  dEsc200_10 > dEsc200_1 &&
+  dEsc200_1 > dEsc200_q &&
+  Math.abs(dEsc200_10 / dEsc200_1 - 10) <= 1e-10 &&
+  dEsc800_10 > dEsc800_1 &&
+  dEsc800_1 > dEsc800_q &&
+  Math.abs(dEsc800_10 / dEsc800_1 - 10) <= 1e-10 &&
+  Math.abs(dEsc800_1 / dEsc800_q - 4) <= 1e-10;
+
 check(
   'K14_LOUPE_CADENCE_MODES_CONTINUOUS',
   modesOk &&
@@ -356,8 +436,9 @@ check(
     sNeg === 1000 &&
     sNaN === 1000 &&
     sInf === 1000 &&
-    zeroJump,
-  `modes=[${CADENCE_MODES.join(',')}] 0.25x=${sQuarter} 1x=${sNormal} 10x=${sFast} invalid=[${sNeg},${sNaN},${sInf}] zeroJump=${zeroJump}`
+    zeroJump &&
+    cadenceScalesEsc,
+  `modes=[${CADENCE_MODES.join(',')}] 0.25x=${sQuarter} 1x=${sNormal} 10x=${sFast} invalid=[${sNeg},${sNaN},${sInf}] zeroJump=${zeroJump} dEsc200=[${dEsc200_q.toFixed(0)}°,${dEsc200_1.toFixed(0)}°,${dEsc200_10.toFixed(0)}°] dEsc800=[${dEsc800_q.toFixed(0)}°,${dEsc800_1.toFixed(0)}°,${dEsc800_10.toFixed(0)}°]`
 );
 
 console.log(`\nCaliber Summary: ${passed}/${passed + failed} GREEN, ${failed} RED`);

@@ -360,6 +360,9 @@ export class ReversoController {
           this.lockSoundFired = false;
           this.switchesBloomed = false;
           this.phase = 'opening';
+          this.crownEl.setAttribute('aria-expanded', 'true');
+          this.backEl.classList.remove('switches-bloom');
+          this.backEl.setAttribute('aria-hidden', 'false');
           this.cardEl.classList.add('in-motion');
           this.callbacks.onPhaseChange('opening');
         } else {
@@ -368,6 +371,9 @@ export class ReversoController {
           this.animDurationMs = 520;
           this.lockSoundFired = false;
           this.phase = 'closing';
+          this.crownEl.setAttribute('aria-expanded', 'false');
+          this.frontEl.setAttribute('aria-hidden', 'false');
+          this.backEl.classList.remove('switches-bloom');
           this.cardEl.classList.add('in-motion');
           this.callbacks.onPhaseChange('closing');
         }

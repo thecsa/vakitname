@@ -620,6 +620,7 @@ export function createInitialWindingState(): WindingState {
 const CLIQUET_TOOTH_STEP_RAD = (360 / 48) * DEG2RAD; // 7.5° per ratchet tooth
 
 export function applyCrownWind(state: WindingState, deltaCrownRad: number, nowMs = 0): WindingState {
+  if (!Number.isFinite(deltaCrownRad)) return state;
   const nextCrown = state.crownAngleRad + deltaCrownRad;
   // Exact tooth ratio: Z_crown / Z_ratchet = 32 / 48 = 2 / 3 (opposite rotation)
   const nextRatchet = state.ratchetAngleRad - deltaCrownRad * (32 / 48);

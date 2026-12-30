@@ -1573,12 +1573,12 @@ body {
   }
 
   .loupe-cadence {
-    min-height: 22px;
+    min-height: 24px;
   }
 
   .loupe-btn {
     min-width: 24px;
-    height: 16px;
+    height: 18px;
     padding: 0 5px;
     font-size: 9px;
   }

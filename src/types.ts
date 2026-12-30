@@ -1,3 +1,5 @@
+import type { CadenceMode } from './caliber';
+
 export type Language = 'tr' | 'en';
 export type TimeFormat = '24h' | '12h';
 export type ThemeMode = 'light' | 'dark';
@@ -28,7 +30,10 @@ declare global {
       triggerMinuteTransition: () => void;
       setTimeOverride: (hhmm: string | null) => void;
       windCrown: (deltaRad: number) => void;
+      setCadence: (mode: CadenceMode) => void;
+      getCadence: () => CadenceMode;
       getCaliberSnapshot: () => {
+        simTimeMs: number;
         crownAngleRad: number;
         ratchetAngleRad: number;
         barrelAngleRad: number;
@@ -38,6 +43,9 @@ declare global {
         escapeAngleRad: number;
         palletAngleRad: number;
         balanceAngleRad: number;
+        rollerAngleRad: number;
+        entryStoneR: number;
+        exitStoneR: number;
         cliquetFlex: number;
         phaseName: string;
         slitGlint: number;

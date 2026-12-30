@@ -671,6 +671,177 @@ async function run() {
       Math.abs(windCheck.dCrown - Math.PI / 3) < 0.001 && Math.abs(windCheck.ratio - -32 / 48) < 0.001 && windCheck.dBarrel < 0.01,
       JSON.stringify(windCheck)
     );
+
+    // ------------------------------------------------------------
+    // T19: Front-face hover zero jitter (Light & Dark, 30 pointer steps)
+    // ------------------------------------------------------------
+    async function countChangedPixels(b64A, b64B) {
+      const bufA = Buffer.from(b64A, 'base64');
+      const bufB = Buffer.from(b64B, 'base64');
+      if (bufA.equals(bufB)) return 0;
+      return await cdp.eval(
+        async (dataA, dataB) => {
+          const loadImg = (b64) =>
+            new Promise((resolve, reject) => {
+              const img = new Image();
+              img.onload = () => resolve(img);
+              img.onerror = reject;
+              img.src = 'data:image/png;base64,' + b64;
+            });
+          const [imgA, imgB] = await Promise.all([loadImg(dataA), loadImg(dataB)]);
+          if (imgA.width !== imgB.width || imgA.height !== imgB.height) return -1;
+          const c = document.createElement('canvas');
+          c.width = imgA.width;
+          c.height = imgA.height;
+          const ctx = c.getContext('2d', { willReadFrequently: true });
+          ctx.drawImage(imgA, 0, 0);
+          const dA = ctx.getImageData(0, 0, c.width, c.height).data;
+          ctx.clearRect(0, 0, c.width, c.height);
+          ctx.drawImage(imgB, 0, 0);
+          const dB = ctx.getImageData(0, 0, c.width, c.height).data;
+          let diff = 0;
+          for (let i = 0; i < dA.length; i += 4) {
+            if (dA[i] !== dB[i] || dA[i + 1] !== dB[i + 1] || dA[i + 2] !== dB[i + 2] || dA[i + 3] !== dB[i + 3]) {
+              diff++;
+            }
+          }
+          return diff;
+        },
+        b64A,
+        b64B
+      );
+    }
+
+    const hoverResults = {};
+    for (const theme of ['light', 'dark']) {
+      await cdp.setViewport(1440, 900, false);
+      await cdp.setReducedMotion(false);
+      await cdp.goto(`${BASE_URL}/?time=14:30&theme=${theme}&lang=tr&format=24h`, 1350);
+      await cdp.eval(async () => {
+        await new Promise((resolve) => {
+          const start = performance.now();
+          function waitSettled() {
+            if (window.__authorClock.getState().phase === 'front' || performance.now() - start > 2400) resolve();
+            else requestAnimationFrame(waitSettled);
+          }
+          requestAnimationFrame(waitSettled);
+        });
+      });
+
+      const beforeBox = await cdp.eval(() => {
+        const r = document.getElementById('quote-text').getBoundingClientRect();
+        return { x: r.x, y: r.y, width: r.width, height: r.height };
+      });
+      const clip = {
+        x: Math.max(0, Math.floor(beforeBox.x)),
+        y: Math.max(0, Math.floor(beforeBox.y)),
+        width: Math.max(1, Math.ceil(beforeBox.width)),
+        height: Math.max(1, Math.ceil(beforeBox.height)),
+        scale: 1
+      };
+      const beforeShot = await cdp.send('Page.captureScreenshot', { format: 'png', clip });
+
+      let midShot = null;
+      const steps = 30;
+      for (let i = 0; i < steps; i++) {
+        const u = i / (steps - 1);
+        const mx = beforeBox.x + u * beforeBox.width;
+        const my = beforeBox.y + (0.2 + 0.6 * Math.sin(u * Math.PI)) * beforeBox.height;
+        await cdp.send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: mx, y: my });
+        await new Promise((r) => setTimeout(r, 12));
+        if (i === 15) {
+          midShot = await cdp.send('Page.captureScreenshot', { format: 'png', clip });
+        }
+      }
+      const afterShot = await cdp.send('Page.captureScreenshot', { format: 'png', clip });
+
+      const domCheck = await cdp.eval(() => {
+        const app = document.getElementById('app');
+        const card = document.getElementById('monolith-card');
+        const front = document.getElementById('face-front');
+        const r = document.getElementById('quote-text').getBoundingClientRect();
+        return {
+          ptrX: app.style.getPropertyValue('--ptr-x'),
+          ptrY: app.style.getPropertyValue('--ptr-y'),
+          transformStyle: getComputedStyle(card).transformStyle,
+          backfaceVisibility: getComputedStyle(front).backfaceVisibility,
+          box: { x: r.x, y: r.y, width: r.width, height: r.height }
+        };
+      });
+
+      const midChangedPx = await countChangedPixels(beforeShot.data, midShot.data);
+      const endChangedPx = await countChangedPixels(beforeShot.data, afterShot.data);
+      const changedPx = Math.max(midChangedPx, endChangedPx);
+      const dx = Math.abs(domCheck.box.x - beforeBox.x);
+      const dy = Math.abs(domCheck.box.y - beforeBox.y);
+      const dw = Math.abs(domCheck.box.width - beforeBox.width);
+      const dh = Math.abs(domCheck.box.height - beforeBox.height);
+
+      hoverResults[theme] = {
+        ptrX: domCheck.ptrX,
+        ptrY: domCheck.ptrY,
+        transformStyle: domCheck.transformStyle,
+        backfaceVisibility: domCheck.backfaceVisibility,
+        dx,
+        dy,
+        dw,
+        dh,
+        midChangedPx,
+        endChangedPx,
+        changedPx
+      };
+    }
+
+    const hoverOk = ['light', 'dark'].every((t) => {
+      const r = hoverResults[t];
+      return (
+        r.ptrX === '' &&
+        r.ptrY === '' &&
+        r.transformStyle === 'flat' &&
+        r.backfaceVisibility === 'visible' &&
+        r.dx === 0 &&
+        r.dy === 0 &&
+        r.dw === 0 &&
+        r.dh === 0 &&
+        r.changedPx === 0
+      );
+    });
+    check('T19_FRONT_HOVER_ZERO_JITTER', hoverOk, JSON.stringify(hoverResults));
+
+    // ------------------------------------------------------------
+    // T21: Vandercook proof roller idle stability on pinned time
+    // ------------------------------------------------------------
+    await cdp.setViewport(1440, 900, false);
+    await cdp.setReducedMotion(false);
+    await cdp.goto(`${BASE_URL}/?time=14:30&theme=light&lang=tr&format=24h`, 1400);
+    const rollerIdle = await cdp.eval(async () => {
+      const read = () => {
+        const roller = document.getElementById('proof-roller');
+        const oldLayer = document.getElementById('quote-layer-old');
+        const curLayer = document.getElementById('quote-layer-current');
+        return {
+          hasActiveClass: roller.classList.contains('active'),
+          rollerActive: window.__authorClock.getState().rollerActive,
+          oldOpacity: getComputedStyle(oldLayer).opacity,
+          curClipPath: curLayer.style.clipPath
+        };
+      };
+      const initial = read();
+      window.__authorClock.setTimeOverride('14:30');
+      await new Promise((r) => setTimeout(r, 150));
+      const afterSameMin = read();
+      return { initial, afterSameMin };
+    });
+    const isClean = (s) =>
+      !s.hasActiveClass &&
+      !s.rollerActive &&
+      s.oldOpacity === '0' &&
+      (s.curClipPath === '' || s.curClipPath === 'none');
+    check(
+      'T21_VANDERCOOK_IDLE_STABILITY',
+      isClean(rollerIdle.initial) && isClean(rollerIdle.afterSameMin),
+      JSON.stringify(rollerIdle)
+    );
   } finally {
     ws.close();
     proc.kill();

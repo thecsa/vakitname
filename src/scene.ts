@@ -20,141 +20,8 @@ function createRoundedRectShape(w: number, h: number, r: number): THREE.Shape {
 }
 
 /**
- * Generates an involute-inspired spoked horology gear geometry procedurally.
+ * Generates a rounded rectangle chassis shape for the machined optical frame.
  */
-function createInvoluteGearGeometry(
-  teeth: number,
-  outerR: number,
-  rootR: number,
-  thickness: number,
-  innerHoleR: number,
-  spokes = 5
-): THREE.ExtrudeGeometry {
-  const shape = new THREE.Shape();
-  const step = (Math.PI * 2) / teeth;
-
-  for (let i = 0; i < teeth; i++) {
-    const a0 = i * step;
-    const a1 = a0 + step * 0.18;
-    const a2 = a0 + step * 0.34;
-    const a3 = a0 + step * 0.56;
-    const a4 = a0 + step * 0.72;
-    const midR = rootR + (outerR - rootR) * 0.55;
-
-    const p0x = Math.cos(a0) * rootR;
-    const p0y = Math.sin(a0) * rootR;
-    if (i === 0) shape.moveTo(p0x, p0y);
-    else shape.lineTo(p0x, p0y);
-
-    shape.lineTo(Math.cos(a1) * midR, Math.sin(a1) * midR);
-    shape.lineTo(Math.cos(a2) * outerR, Math.sin(a2) * outerR);
-    shape.lineTo(Math.cos(a3) * outerR, Math.sin(a3) * outerR);
-    shape.lineTo(Math.cos(a4) * midR, Math.sin(a4) * midR);
-    shape.lineTo(Math.cos(a0 + step * 0.9) * rootR, Math.sin(a0 + step * 0.9) * rootR);
-  }
-  shape.closePath();
-
-  // Spoked weight-reduction cutouts
-  if (spokes > 0 && innerHoleR > 0.05) {
-    const spokeOuter = rootR * 0.8;
-    const spokeInner = Math.max(innerHoleR * 1.45, rootR * 0.28);
-    if (spokeOuter - spokeInner > 0.08) {
-      const gapAngle = (Math.PI * 2) / spokes;
-      const pad = 0.2;
-      for (let s = 0; s < spokes; s++) {
-        const startA = s * gapAngle + pad;
-        const endA = (s + 1) * gapAngle - pad;
-        if (endA <= startA + 0.15) continue;
-        const hole = new THREE.Path();
-        const segs = 10;
-        for (let k = 0; k <= segs; k++) {
-          const a = startA + ((endA - startA) * k) / segs;
-          const x = Math.cos(a) * spokeOuter;
-          const y = Math.sin(a) * spokeOuter;
-          if (k === 0) hole.moveTo(x, y);
-          else hole.lineTo(x, y);
-        }
-        for (let k = segs; k >= 0; k--) {
-          const a = startA + ((endA - startA) * k) / segs;
-          hole.lineTo(Math.cos(a) * spokeInner, Math.sin(a) * spokeInner);
-        }
-        hole.closePath();
-        shape.holes.push(hole);
-      }
-    }
-  }
-
-  if (innerHoleR > 0.01) {
-    const centerHole = new THREE.Path();
-    centerHole.absarc(0, 0, innerHoleR, 0, Math.PI * 2, true);
-    shape.holes.push(centerHole);
-  }
-
-  const geo = new THREE.ExtrudeGeometry(shape, {
-    depth: thickness,
-    bevelEnabled: true,
-    bevelThickness: Math.min(0.014, thickness * 0.2),
-    bevelSize: Math.min(0.012, thickness * 0.16),
-    bevelSegments: 2,
-    curveSegments: 12
-  });
-  geo.center();
-  return geo;
-}
-
-/**
- * Generates procedural Côtes de Genève (Geneva stripe) bump & color canvas texture.
- */
-function createCotesDeGeneveTexture(): THREE.CanvasTexture {
-  const size = 512;
-  const canvas = document.createElement('canvas');
-  canvas.width = size;
-  canvas.height = size;
-  const ctx = canvas.getContext('2d');
-  if (ctx) {
-    ctx.fillStyle = '#c4a669';
-    ctx.fillRect(0, 0, size, size);
-    const stripeW = 42;
-    for (let x = -stripeW; x < size + stripeW; x += stripeW) {
-      const grad = ctx.createLinearGradient(x, 0, x + stripeW, 0);
-      grad.addColorStop(0, '#967841');
-      grad.addColorStop(0.28, '#dfc68c');
-      grad.addColorStop(0.5, '#f0dca8');
-      grad.addColorStop(0.75, '#b89758');
-      grad.addColorStop(1, '#8c6e38');
-      ctx.fillStyle = grad;
-      ctx.fillRect(x, 0, stripeW, size);
-
-      // Fine curved brushing arcs inside each stripe
-      ctx.strokeStyle = 'rgba(255, 250, 232, 0.14)';
-      ctx.lineWidth = 1;
-      for (let y = 0; y < size + 40; y += 7) {
-        ctx.beginPath();
-        ctx.arc(x + stripeW * 0.5, y, stripeW * 0.52, Math.PI * 1.15, Math.PI * 1.85);
-        ctx.stroke();
-      }
-    }
-  }
-  const tex = new THREE.CanvasTexture(canvas);
-  tex.wrapS = THREE.RepeatWrapping;
-  tex.wrapT = THREE.RepeatWrapping;
-  tex.colorSpace = THREE.SRGBColorSpace;
-  return tex;
-}
-
-function createSpiralHairspring(turns = 4.2, innerR = 0.08, outerR = 0.36): THREE.TubeGeometry {
-  const pts: THREE.Vector3[] = [];
-  const totalSteps = 120;
-  for (let i = 0; i <= totalSteps; i++) {
-    const u = i / totalSteps;
-    const angle = u * turns * Math.PI * 2;
-    const r = innerR + (outerR - innerR) * u;
-    pts.push(new THREE.Vector3(Math.cos(angle) * r, Math.sin(angle) * r, 0));
-  }
-  const curve = new THREE.CatmullRomCurve3(pts);
-  return new THREE.TubeGeometry(curve, 128, 0.0085, 6, false);
-}
-
 export class HorologyScene {
   private ready = false;
   private renderer: THREE.WebGLRenderer | null = null;
@@ -166,9 +33,6 @@ export class HorologyScene {
   private crownGroup: THREE.Group | null = null;
   private lStandGroup: THREE.Group | null = null;
 
-  private gears: Array<{ mesh: THREE.Mesh; speed: number }> = [];
-  private balanceWheel: THREE.Group | null = null;
-
   private keyLight: THREE.DirectionalLight | null = null;
   private fillLight: THREE.DirectionalLight | null = null;
   private rimLight: THREE.DirectionalLight | null = null;
@@ -179,9 +43,10 @@ export class HorologyScene {
 
   private chassisMat: THREE.MeshStandardMaterial | null = null;
   private trimBrassMat: THREE.MeshStandardMaterial | null = null;
-  private bridgeMat: THREE.MeshStandardMaterial | null = null;
   private rubyMat: THREE.MeshPhysicalMaterial | null = null;
   private standMat: THREE.MeshStandardMaterial | null = null;
+
+  private dirty = true;
 
   private width = 1440;
   private height = 900;
@@ -272,6 +137,7 @@ export class HorologyScene {
       });
 
       this.ready = true;
+      this.dirty = true;
     } catch (err) {
       console.warn('Three.js WebGL unavailable, using CSS 3D + SVG horology fallback:', err);
       this.ready = false;
@@ -282,8 +148,6 @@ export class HorologyScene {
     const group = new THREE.Group();
     scene.add(group);
     this.monolithGroup = group;
-
-    const cotesTex = createCotesDeGeneveTexture();
 
     // Machined satin champagne brass (shifts smoothly toward darkened gunmetal-bronze at night)
     const chassisMat = new THREE.MeshStandardMaterial({
@@ -299,20 +163,6 @@ export class HorologyScene {
       roughness: 0.22
     });
     this.trimBrassMat = trimBrassMat;
-
-    const bridgeMat = new THREE.MeshStandardMaterial({
-      color: 0xd2b577,
-      map: cotesTex,
-      metalness: 0.84,
-      roughness: 0.34
-    });
-    this.bridgeMat = bridgeMat;
-
-    const bluedSteelMat = new THREE.MeshStandardMaterial({
-      color: 0x203b60,
-      metalness: 0.88,
-      roughness: 0.22
-    });
 
     const rubyMat = new THREE.MeshPhysicalMaterial({
       color: 0x9b1b30,
@@ -413,85 +263,6 @@ export class HorologyScene {
     crownGroup.position.set(frameW / 2 + 0.06, 0, 0);
     group.add(crownGroup);
     this.crownGroup = crownGroup;
-
-    // 4. Cal. 1440 Backplate Exhibition Horology Movement (faces -Z -> visible when flipped 180°!)
-    const movement = new THREE.Group();
-    movement.position.set(0, 0, -(depth / 2 + 0.048));
-    movement.rotation.y = Math.PI; // Faces viewer at flipAngle = PI
-    group.add(movement);
-
-    // Recessed matte dark movement mainplate behind gears
-    const plateGeo = new THREE.PlaneGeometry(frameW * 0.86, frameH * 0.44);
-    const plateMat = new THREE.MeshStandardMaterial({
-      color: 0x1e2024,
-      metalness: 0.72,
-      roughness: 0.48
-    });
-    const mainplate = new THREE.Mesh(plateGeo, plateMat);
-    mainplate.position.set(0, frameH * 0.2, 0.004);
-    movement.add(mainplate);
-
-    // Côtes de Genève side bridge plates
-    const bridgeLeftGeo = new THREE.BoxGeometry(1.45, 1.38, 0.035);
-    const bridgeLeft = new THREE.Mesh(bridgeLeftGeo, bridgeMat);
-    bridgeLeft.position.set(-1.38, frameH * 0.2, 0.045);
-    movement.add(bridgeLeft);
-
-    const bridgeRight = new THREE.Mesh(bridgeLeftGeo, bridgeMat);
-    bridgeRight.position.set(1.38, frameH * 0.2, 0.045);
-    movement.add(bridgeRight);
-
-    // Interlocking involute gears
-    const gearSpecs = [
-      { teeth: 28, out: 0.74, root: 0.64, thick: 0.042, hole: 0.09, spokes: 6, x: -0.92, y: 0.76, z: 0.025, speed: 0.16, mat: trimBrassMat },
-      { teeth: 18, out: 0.49, root: 0.41, thick: 0.042, hole: 0.07, spokes: 5, x: 0.14, y: 0.94, z: 0.032, speed: -0.25, mat: chassisMat },
-      { teeth: 24, out: 0.62, root: 0.53, thick: 0.042, hole: 0.08, spokes: 5, x: 1.04, y: 0.68, z: 0.028, speed: 0.19, mat: trimBrassMat },
-      { teeth: 15, out: 0.36, root: 0.29, thick: 0.038, hole: 0.055, spokes: 0, x: -0.18, y: 0.36, z: 0.038, speed: -0.38, mat: bluedSteelMat }
-    ];
-
-    for (const g of gearSpecs) {
-      const geo = createInvoluteGearGeometry(g.teeth, g.out, g.root, g.thick, g.hole, g.spokes);
-      const mesh = new THREE.Mesh(geo, g.mat);
-      mesh.position.set(g.x, g.y, g.z);
-      movement.add(mesh);
-      this.gears.push({ mesh, speed: g.speed });
-
-      // Ruby jewel bearing at every gear pivot
-      const jewel = new THREE.Mesh(new THREE.CylinderGeometry(0.068, 0.068, 0.058, 18), rubyMat);
-      jewel.rotation.x = Math.PI / 2;
-      jewel.position.set(g.x, g.y, g.z + 0.022);
-      movement.add(jewel);
-    }
-
-    // Tempered blued-steel bridge screws
-    const screwGeo = new THREE.CylinderGeometry(0.055, 0.055, 0.028, 16);
-    screwGeo.rotateX(Math.PI / 2);
-    const screwCoords = [
-      [-1.88, 1.18], [-0.95, 1.18], [-1.88, 0.22],
-      [1.88, 1.18], [0.95, 1.18], [1.88, 0.22]
-    ];
-    for (const [sx, sy] of screwCoords) {
-      const s = new THREE.Mesh(screwGeo, bluedSteelMat);
-      s.position.set(sx, sy, 0.068);
-      movement.add(s);
-    }
-
-    // 2.5 Hz oscillating Balance Wheel + spiral Hairspring
-    const balance = new THREE.Group();
-    balance.position.set(0.0, 0.72, 0.065);
-    const rim = new THREE.Mesh(new THREE.TorusGeometry(0.46, 0.032, 12, 42), trimBrassMat);
-    balance.add(rim);
-    const crossbar = new THREE.Mesh(new THREE.BoxGeometry(0.92, 0.046, 0.024), trimBrassMat);
-    balance.add(crossbar);
-    const hairspring = new THREE.Mesh(createSpiralHairspring(4.2, 0.075, 0.36), bluedSteelMat);
-    hairspring.position.z = 0.015;
-    balance.add(hairspring);
-    const centerRuby = new THREE.Mesh(new THREE.CylinderGeometry(0.082, 0.082, 0.05, 20), rubyMat);
-    centerRuby.rotation.x = Math.PI / 2;
-    balance.add(centerRuby);
-
-    movement.add(balance);
-    this.balanceWheel = balance;
   }
 
   private buildCausticBeam(scene: THREE.Scene): void {
@@ -560,31 +331,45 @@ export class HorologyScene {
   }
 
   public setDayPhase(phase: DayPhase): void {
+    if (this.dayPhase === phase) return;
     this.dayPhase = phase;
+    this.dirty = true;
   }
 
   public setMinutesOfDay(mins: number): void {
-    this.minutesOfDay = ((mins % 1440) + 1440) % 1440;
+    const next = ((mins % 1440) + 1440) % 1440;
+    if (this.minutesOfDay === next) return;
+    this.minutesOfDay = next;
+    this.dirty = true;
   }
 
   public setThemeTarget(dark01: number): void {
-    this.themeTarget = Math.max(0, Math.min(1, dark01));
+    const clamped = Math.max(0, Math.min(1, dark01));
+    if (this.themeTarget === clamped && this.themeCurrent === clamped) return;
+    this.themeTarget = clamped;
     if (this.reducedMotion) {
       this.themeCurrent = this.themeTarget;
     }
+    this.dirty = true;
   }
 
   public setFlipAngle(rad: number): void {
+    if (this.flipAngleRad === rad) return;
     this.flipAngleRad = rad;
+    this.dirty = true;
   }
 
   public setLift(z: number): void {
+    if (this.liftZ === z) return;
     this.liftZ = z;
+    this.dirty = true;
   }
 
   public setTilt(rx: number, ry: number): void {
+    if (this.tiltX === rx && this.tiltY === ry) return;
     this.tiltX = rx;
     this.tiltY = ry;
+    this.dirty = true;
   }
 
   public setCrownPull(_amount01: number): void {
@@ -593,6 +378,15 @@ export class HorologyScene {
 
   public pulseHourChime(): void {
     this.hourChimePulse = 1.0;
+    this.dirty = true;
+  }
+
+  public needsRender(): boolean {
+    return (
+      this.dirty ||
+      Math.abs(this.themeTarget - this.themeCurrent) > 0.002 ||
+      this.hourChimePulse > 0
+    );
   }
 
   public syncLayout(width: number, height: number, cardPxW: number, cardPxH: number, isPortrait: boolean, perspPxOverride?: number): void {
@@ -627,6 +421,7 @@ export class HorologyScene {
     if (this.lStandGroup) {
       this.lStandGroup.visible = false;
     }
+    this.dirty = true;
   }
 
   public render(nowMs: number, dtSec: number): void {
@@ -635,6 +430,9 @@ export class HorologyScene {
     const t = (nowMs - this.clockStartMs) * 0.001;
     const lerpRate = 1 - Math.exp(-dtSec * 4.2);
     this.themeCurrent += (this.themeTarget - this.themeCurrent) * lerpRate;
+    if (Math.abs(this.themeTarget - this.themeCurrent) <= 0.002) {
+      this.themeCurrent = this.themeTarget;
+    }
     const d = this.themeCurrent;
 
     if (this.hourChimePulse > 0) {
@@ -688,9 +486,6 @@ export class HorologyScene {
     if (this.trimBrassMat) {
       this.trimBrassMat.color.copy(new THREE.Color(0xdcb96b).lerp(new THREE.Color(0xa6834e), d));
     }
-    if (this.bridgeMat) {
-      this.bridgeMat.color.copy(new THREE.Color(0xd6ba7c).lerp(new THREE.Color(0x7c6848), d));
-    }
     if (this.standMat) {
       this.standMat.color.copy(new THREE.Color(0xb6985e).lerp(new THREE.Color(0x4b4740), d));
     }
@@ -708,17 +503,8 @@ export class HorologyScene {
       this.crownGroup.visible = false;
     }
 
-    // Drive Cal. 1440 horology movement continuously
+    // Animate subtle caustic beam & dust motes only during active renders (flip / chime / theme)
     const motionMul = this.reducedMotion ? 0 : 1;
-    for (const g of this.gears) {
-      g.mesh.rotation.z = t * g.speed * motionMul;
-    }
-    if (this.balanceWheel) {
-      // 2.5 Hz (18,000 vph pocket chronometer rhythm)
-      this.balanceWheel.rotation.z = Math.sin(t * Math.PI * 5) * 1.15 * motionMul;
-    }
-
-    // Animate subtle caustic beam & dust motes
     if (this.causticMesh) {
       const mat = this.causticMesh.material as THREE.ShaderMaterial;
       mat.uniforms.uTime.value = t * motionMul;
@@ -738,6 +524,7 @@ export class HorologyScene {
     }
 
     this.renderer.render(this.scene, this.camera);
+    this.dirty = false;
   }
 
   public getPerspectivePx(): number {

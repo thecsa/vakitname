@@ -10,8 +10,6 @@
   --font-ui: 'Instrument Sans', -apple-system, BlinkMacSystemFont, sans-serif;
 
   --persp: 2292px;
-  --ptr-x: 50%;
-  --ptr-y: 40%;
   --crown-pull: 0;
   --shadow-scale: 1;
   --edge-flash: 0;
@@ -327,7 +325,6 @@ body {
   height: 100%;
   border-radius: clamp(16px, 2vw, 24px);
   padding: clamp(6px, 0.75vw, 9px);
-  transform-style: preserve-3d;
   background: linear-gradient(
     140deg,
     var(--brass-hi) 0%,
@@ -343,6 +340,11 @@ body {
   transition: box-shadow 0.7s ease;
 }
 
+.monolith-card.in-motion {
+  transform-style: preserve-3d;
+  will-change: transform;
+}
+
 .studio[data-theme='dark'] .monolith-card {
   box-shadow:
     0 32px 68px rgba(0, 0, 0, 0.65),
@@ -351,18 +353,26 @@ body {
     inset 0 -1px 2px rgba(0, 0, 0, 0.82);
 }
 
-/* Pointer-swept metallic specular sheen across brass bezel rim */
+/* Static directional architectural sheen across brass bezel rim (zero hover repaint) */
 .chassis-rim {
   position: absolute;
   inset: 0;
   border-radius: inherit;
   pointer-events: none;
   background: radial-gradient(
-    circle 520px at var(--ptr-x) var(--ptr-y),
+    circle 520px at 26% 14%,
     rgba(255, 250, 228, 0.38) 0%,
     transparent 62%
   );
   opacity: 0.75;
+}
+
+.studio[data-theme='dark'] .chassis-rim {
+  background: radial-gradient(
+    circle 520px at 28% 8%,
+    rgba(229, 180, 102, 0.22) 0%,
+    transparent 64%
+  );
 }
 
 /* Smoked-sapphire side balance glimpse synced to 2.5 Hz beat phase */
@@ -395,6 +405,11 @@ body {
   inset: clamp(6px, 0.75vw, 9px);
   border-radius: clamp(11px, 1.4vw, 17px);
   overflow: hidden;
+  backface-visibility: visible;
+  -webkit-backface-visibility: visible;
+}
+
+.monolith-card.in-motion .face {
   backface-visibility: hidden;
   -webkit-backface-visibility: hidden;
 }
@@ -441,7 +456,7 @@ body {
   inset: 0;
   pointer-events: none;
   background: radial-gradient(
-    ellipse 70% 60% at var(--ptr-x) var(--ptr-y),
+    ellipse 70% 60% at 26% 14%,
     rgba(255, 255, 255, 0.22) 0%,
     transparent 65%
   );

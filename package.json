@@ -1,6 +1,6 @@
 {
   "name": "author-clock",
-  "version": "4.0.0",
+  "version": "5.0.0",
   "private": true,
   "type": "module",
   "description": "Tactile wooden & brass e-ink literary clock displaying verified book quotes for every minute of the day in Turkish and English.",

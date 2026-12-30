@@ -9,6 +9,7 @@ import {
   selectDailyQuote,
   splitHighlight
 } from './clock';
+import { CALIBER_PIVOTS, ESCAPEMENT_SPEC, type CadenceMode } from './caliber';
 import { ExhibitionMovementCanvas } from './movement';
 import { ReversoController } from './reverso';
 import { HorologyScene } from './scene';
@@ -176,6 +177,7 @@ class VakitnameApp {
   private readonly rollerEl = document.getElementById('proof-roller') as HTMLElement;
   private readonly secondsPipEl = document.getElementById('seconds-pip') as HTMLElement;
   private readonly slitGlintEl = document.querySelector<HTMLElement>('.slit-glint');
+  private lastSlitGlintStr = '';
   private pulseRafId: number | null = null;
 
   // Controls on backplate
@@ -253,6 +255,7 @@ class VakitnameApp {
           this.movement.windCrown(deltaRad);
           this.movement.triggerSettingClutch();
           if (this.slitGlintEl) {
+            this.lastSlitGlintStr = '0.96';
             this.slitGlintEl.style.opacity = '0.96';
           }
         },
@@ -393,7 +396,7 @@ class VakitnameApp {
     this.backTimeEl.dateTime = minuteKey;
   }
 
-  private async renderNow(useRollerTransition: boolean): Promise<void> {
+  private async renderNow(useRollerTransition: boolean, forceRoller = false): Promise<void> {
     const now = this.getCurrentDate();
     const minuteKey = getMinuteKey(now);
     const dayPhase = getDayPhase(now);
@@ -408,12 +411,15 @@ class VakitnameApp {
       const nextEntry = selectDailyQuote(dataset, now);
 
       const isTopOfHour = now.getMinutes() === 0;
-      const shouldAnimate =
-        useRollerTransition &&
+      const canAnimate =
         this.currentEntry !== null &&
         nextEntry !== null &&
         this.reverso.getPhase() === 'front' &&
         !this.reverso.isReducedMotion();
+      const shouldAnimate =
+        canAnimate &&
+        (forceRoller ||
+          (useRollerTransition && !this.manualTimeOverride && minuteKey !== this.lastMinuteKey));
 
       if (shouldAnimate) {
         if (isTopOfHour) this.scene.pulseHourChime();
@@ -436,7 +442,8 @@ class VakitnameApp {
    * Two razor-sharp live DOM layers split by synchronized clip-path curtains
    * beneath a sweeping metallic proof cylinder.
    */
-  private runVandercookRoller(oldEntry: QuoteEntry, nextEntry: QuoteEntry, durationMs: number): void {
+  private runVandercookRoller(oldEntry: QuoteEntry, nextEntry: QuoteEntry | null, durationMs: number): void {
+    if (!nextEntry) return;
     this.rollerActive = true;
     renderQuoteInto(this.quoteOldEl, oldEntry);
     renderQuoteInto(this.quoteEl, nextEntry);
@@ -503,7 +510,11 @@ class VakitnameApp {
       }
       if (this.reverso.getPhase() === 'front' && this.slitGlintEl) {
         const beat = this.movement.getBeatPhase(nowMs);
-        this.slitGlintEl.style.opacity = beat.slitGlint.toFixed(2);
+        const val = beat.slitGlint.toFixed(2);
+        if (this.lastSlitGlintStr !== val) {
+          this.lastSlitGlintStr = val;
+          this.slitGlintEl.style.opacity = val;
+        }
       }
       this.pulseRafId = requestAnimationFrame(tick);
     };
@@ -522,13 +533,21 @@ class VakitnameApp {
   }
 
   private exposeTestHook(): void {
+    const stoneWorldRadius = (local: { x: number; y: number }, palletAngleRad: number): number => {
+      const cosA = Math.cos(palletAngleRad);
+      const sinA = Math.sin(palletAngleRad);
+      const wx = CALIBER_PIVOTS.pallet.x + local.x * cosA - local.y * sinA;
+      const wy = CALIBER_PIVOTS.pallet.y + local.x * sinA + local.y * cosA;
+      return Math.hypot(wx - CALIBER_PIVOTS.escape.x, wy - CALIBER_PIVOTS.escape.y);
+    };
+
     window.__authorClock = {
       triggerMinuteTransition: () => {
         if (!this.currentEntry) return;
         const nextDate = this.getCurrentDate();
         nextDate.setMinutes(nextDate.getMinutes() + 1);
         this.manualTimeOverride = getMinuteKey(nextDate);
-        void this.renderNow(true);
+        void this.renderNow(true, true);
       },
       setTimeOverride: (hhmm: string | null) => {
         this.manualTimeOverride = hhmm;
@@ -537,9 +556,14 @@ class VakitnameApp {
       windCrown: (deltaRad: number) => {
         this.movement.windCrown(deltaRad);
       },
+      setCadence: (mode: CadenceMode) => {
+        this.movement.setCadence(mode);
+      },
+      getCadence: () => this.movement.getCadence(),
       getCaliberSnapshot: () => {
         const k = this.movement.getKinematicsSnapshot();
         return {
+          simTimeMs: this.movement.getSimTimeMs(),
           crownAngleRad: k.crownAngleRad,
           ratchetAngleRad: k.ratchetAngleRad,
           barrelAngleRad: k.barrelAngleRad,
@@ -549,6 +573,9 @@ class VakitnameApp {
           escapeAngleRad: k.escapeAngleRad,
           palletAngleRad: k.palletAngleRad,
           balanceAngleRad: k.balanceAngleRad,
+          rollerAngleRad: k.rollerAngleRad,
+          entryStoneR: stoneWorldRadius(ESCAPEMENT_SPEC.entryStoneLocal, k.palletAngleRad),
+          exitStoneR: stoneWorldRadius(ESCAPEMENT_SPEC.exitStoneLocal, k.palletAngleRad),
           cliquetFlex: k.cliquetFlex,
           phaseName: k.phaseName,
           slitGlint: k.slitGlint

@@ -65,6 +65,11 @@ export class ReversoController {
   private lockSoundFired = false;
   private switchesBloomed = false;
 
+  // Dirty-check caches so idle rAF frames perform zero DOM mutations
+  private lastCrownPullStr = '';
+  private lastShadowScaleStr = '';
+  private lastEdgeFlashStr = '';
+
   constructor(
     private readonly stageEl: HTMLElement,
     private readonly cardEl: HTMLElement,
@@ -109,6 +114,7 @@ export class ReversoController {
     this.animDurationMs = 920;
     this.animFromDeg = -8.5;
     this.phase = 'closing';
+    this.cardEl.classList.add('in-motion');
     this.callbacks.onPhaseChange(this.phase);
     this.lockSoundFired = true; // Intro stays silent!
 
@@ -133,6 +139,7 @@ export class ReversoController {
     this.lockSoundFired = false;
     this.switchesBloomed = false;
     this.phase = 'opening';
+    this.cardEl.classList.add('in-motion');
     this.crownEl.setAttribute('aria-expanded', 'true');
     this.backEl.classList.remove('switches-bloom');
     this.backEl.setAttribute('aria-hidden', 'false');
@@ -154,6 +161,7 @@ export class ReversoController {
     this.animDurationMs = 920;
     this.lockSoundFired = false;
     this.phase = 'closing';
+    this.cardEl.classList.add('in-motion');
     this.crownEl.setAttribute('aria-expanded', 'false');
     this.frontEl.setAttribute('aria-hidden', 'false');
     this.callbacks.onPhaseChange('closing');
@@ -178,13 +186,32 @@ export class ReversoController {
     this.stageEl.style.setProperty('--persp', `${Math.round(perspPx)}px`);
   }
 
+  private setCrownPullVar(val: string): void {
+    if (this.lastCrownPullStr === val) return;
+    this.lastCrownPullStr = val;
+    this.crownEl.style.setProperty('--crown-pull', val);
+  }
+
+  private setShadowScaleVar(val: string): void {
+    if (this.lastShadowScaleStr === val) return;
+    this.lastShadowScaleStr = val;
+    this.stageEl.style.setProperty('--shadow-scale', val);
+  }
+
+  private setEdgeFlashVar(val: string): void {
+    if (this.lastEdgeFlashStr === val) return;
+    this.lastEdgeFlashStr = val;
+    this.stageEl.style.setProperty('--edge-flash', val);
+  }
+
   private settleFront(fromIntro: boolean): void {
     this.phase = 'front';
     this.angleDeg = 0;
     this.liftPx = 0;
     this.crownPull = 0;
 
-    // Decoupled light & geometry: settled face stays strictly transform: none for razor-sharp subpixel text!
+    // Decoupled light & geometry: settled face stays strictly transform: none & flat for razor-sharp subpixel text!
+    this.cardEl.classList.remove('in-motion');
     this.cardEl.style.transform = 'none';
     this.cardEl.style.willChange = 'auto';
     this.frontEl.style.visibility = 'visible';
@@ -199,7 +226,9 @@ export class ReversoController {
     this.backEl.classList.remove('switches-bloom');
 
     this.crownEl.setAttribute('aria-expanded', 'false');
-    this.crownEl.style.setProperty('--crown-pull', '0');
+    this.setCrownPullVar('0');
+    this.setShadowScaleVar('1.000');
+    this.setEdgeFlashVar('0.000');
     this.stageEl.dataset.flipped = 'false';
 
     this.callbacks.onPhaseChange('front');
@@ -214,6 +243,7 @@ export class ReversoController {
     this.liftPx = 0;
     this.crownPull = 1;
 
+    this.cardEl.classList.remove('in-motion');
     this.cardEl.style.transform = 'none';
     this.cardEl.style.willChange = 'auto';
 
@@ -229,7 +259,9 @@ export class ReversoController {
     this.backEl.classList.add('switches-bloom');
 
     this.crownEl.setAttribute('aria-expanded', 'true');
-    this.crownEl.style.setProperty('--crown-pull', '1');
+    this.setCrownPullVar('1');
+    this.setShadowScaleVar('1.000');
+    this.setEdgeFlashVar('0.000');
     this.stageEl.dataset.flipped = 'true';
 
     this.callbacks.onPhaseChange('back');
@@ -293,6 +325,7 @@ export class ReversoController {
         this.suppressNextClick = true;
         if (this.phase !== 'scrubbing') {
           this.phase = 'scrubbing';
+          this.cardEl.classList.add('in-motion');
           this.callbacks.onPhaseChange('scrubbing');
         }
         const dragRange = 180;
@@ -319,6 +352,7 @@ export class ReversoController {
           this.lockSoundFired = false;
           this.switchesBloomed = false;
           this.phase = 'opening';
+          this.cardEl.classList.add('in-motion');
           this.callbacks.onPhaseChange('opening');
         } else {
           this.animFromDeg = this.angleDeg;
@@ -326,6 +360,7 @@ export class ReversoController {
           this.animDurationMs = 520;
           this.lockSoundFired = false;
           this.phase = 'closing';
+          this.cardEl.classList.add('in-motion');
           this.callbacks.onPhaseChange('closing');
         }
       }
@@ -343,16 +378,15 @@ export class ReversoController {
       this.toggle();
     });
 
-    // Pointer sweeps light & reflections ONLY (zero card geometry tilt -> crisp Retina text always!)
+    // Forward pointer coordinates strictly to exhibition backplate loupe sheen (zero front-face DOM mutation!)
     const canHover = window.matchMedia && window.matchMedia('(hover: hover) and (pointer: fine)').matches;
     if (canHover) {
       window.addEventListener(
         'pointermove',
         (ev) => {
+          if (!this.isOpen()) return;
           const nx = Math.max(0, Math.min(1, ev.clientX / window.innerWidth));
           const ny = Math.max(0, Math.min(1, ev.clientY / window.innerHeight));
-          this.stageEl.style.setProperty('--ptr-x', `${(nx * 100).toFixed(1)}%`);
-          this.stageEl.style.setProperty('--ptr-y', `${(ny * 100).toFixed(1)}%`);
           this.callbacks.onPointer?.(nx, ny);
         },
         { passive: true }
@@ -390,7 +424,7 @@ export class ReversoController {
 
   private update(nowMs: number, dtSec: number): void {
     if (this.phase === 'opening') {
-      const elapsed = nowMs - this.animStartMs;
+      const elapsed = Math.max(0, nowMs - this.animStartMs);
       const p = Math.min(1, elapsed / this.animDurationMs);
 
       this.crownPull = easeOutCubic(Math.min(1, elapsed / 185));
@@ -411,7 +445,7 @@ export class ReversoController {
         this.settleBack();
       }
     } else if (this.phase === 'closing') {
-      const elapsed = nowMs - this.animStartMs;
+      const elapsed = Math.max(0, nowMs - this.animStartMs);
       const p = Math.min(1, elapsed / this.animDurationMs);
       const eased = easeReversoClose(p);
 
@@ -453,12 +487,13 @@ export class ReversoController {
       this.cardEl.style.willChange = 'auto';
     }
 
-    this.crownEl.style.setProperty('--crown-pull', this.crownPull.toFixed(3));
+    const crownPullStr = this.crownPull === 0 ? '0' : this.crownPull === 1 ? '1' : this.crownPull.toFixed(3);
+    this.setCrownPullVar(crownPullStr);
     const shadowScale = 1 + this.liftPx * 0.0052;
-    this.stageEl.style.setProperty('--shadow-scale', shadowScale.toFixed(3));
-    this.stageEl.style.setProperty('--edge-flash', Math.abs(Math.sin((this.angleDeg * Math.PI) / 180)).toFixed(3));
+    this.setShadowScaleVar(shadowScale.toFixed(3));
+    this.setEdgeFlashVar(Math.abs(Math.sin((this.angleDeg * Math.PI) / 180)).toFixed(3));
 
-    if (this.scene && this.scene.isWebGLReady()) {
+    if (this.scene && this.scene.isWebGLReady() && (inMotion || this.scene.needsRender())) {
       this.scene.setFlipAngle((this.angleDeg * Math.PI) / 180);
       this.scene.setLift(this.liftPx);
       this.scene.setTilt(0, 0);

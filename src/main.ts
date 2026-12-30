@@ -27,6 +27,7 @@ const UI_COPY: Record<
     themeLabel: string;
     themeDay: string;
     themeNight: string;
+    loupeAria: string;
     crownOpenAria: string;
     crownCloseAria: string;
     backplateAria: string;
@@ -41,6 +42,7 @@ const UI_COPY: Record<
     themeLabel: 'Baskı',
     themeDay: 'Gündüz',
     themeNight: 'Gece',
+    loupeAria: 'Mekanizma hızı',
     crownOpenAria: 'Saat ayarlarını aç',
     crownCloseAria: 'Saat ayarlarını kapat',
     backplateAria: 'Saat ayarları',
@@ -54,6 +56,7 @@ const UI_COPY: Record<
     themeLabel: 'Edition',
     themeDay: 'Daylight',
     themeNight: 'Night',
+    loupeAria: 'Movement speed',
     crownOpenAria: 'Open clock settings',
     crownCloseAria: 'Close clock settings',
     backplateAria: 'Clock settings',
@@ -189,9 +192,13 @@ class VakitnameApp {
   private readonly optFormat24 = document.getElementById('opt-format-24') as HTMLElement;
   private readonly optFormat12 = document.getElementById('opt-format-12') as HTMLElement;
   private readonly labelLang = document.getElementById('label-lang') as HTMLElement;
+  private readonly langFaceEl = document.getElementById('lang-face') as HTMLElement;
+  private readonly langHintEl = document.getElementById('lang-hint') as HTMLElement;
   private readonly labelTheme = document.getElementById('label-theme') as HTMLElement;
   private readonly optThemeDay = document.getElementById('opt-theme-day') as HTMLElement;
   private readonly optThemeNight = document.getElementById('opt-theme-night') as HTMLElement;
+  private readonly loupeCadenceEl = document.getElementById('loupe-cadence') as HTMLElement;
+  private readonly loupeBtns = [...document.querySelectorAll<HTMLButtonElement>('.loupe-btn')];
 
   private readonly scene: HorologyScene;
   private readonly movement: ExhibitionMovementCanvas;
@@ -302,8 +309,24 @@ class VakitnameApp {
       this.dirtyFrontOnClose = true;
       saveSettings(this.settings);
       this.applySettingsUI();
+      this.langFaceEl.classList.remove('lang-swap');
+      void this.langFaceEl.offsetWidth;
+      this.langFaceEl.classList.add('lang-swap');
+      window.setTimeout(() => this.langFaceEl.classList.remove('lang-swap'), 200);
       void this.renderNow(false);
     });
+
+    for (const btn of this.loupeBtns) {
+      btn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const raw = Number(btn.dataset.cadence);
+        if (raw === 0.25 || raw === 1 || raw === 10) {
+          horologyAudio.playRatchetClick();
+          this.movement.setCadence(raw);
+          this.syncLoupeUI(raw);
+        }
+      });
+    }
 
     this.ctrlTheme.addEventListener('click', (e) => {
       e.stopPropagation();
@@ -351,6 +374,12 @@ class VakitnameApp {
     this.crownEl.title = label;
   }
 
+  private syncLoupeUI(mode: CadenceMode): void {
+    for (const btn of this.loupeBtns) {
+      btn.setAttribute('aria-checked', String(Number(btn.dataset.cadence) === mode));
+    }
+  }
+
   private applySettingsUI(): void {
     this.stageEl.dataset.theme = this.settings.theme;
     document.documentElement.lang = this.settings.lang;
@@ -360,14 +389,19 @@ class VakitnameApp {
     this.optFormat24.textContent = copy.format24;
     this.optFormat12.textContent = copy.format12;
     this.labelLang.textContent = copy.langLabel;
+    this.langFaceEl.textContent = this.settings.lang === 'tr' ? 'Türkçe' : 'English';
+    this.langFaceEl.dataset.lang = this.settings.lang;
+    this.langHintEl.textContent = this.settings.lang === 'tr' ? 'EN' : 'TR';
     this.labelTheme.textContent = copy.themeLabel;
     this.optThemeDay.textContent = copy.themeDay;
     this.optThemeNight.textContent = copy.themeNight;
+    this.loupeCadenceEl.setAttribute('aria-label', copy.loupeAria);
     this.backEl.setAttribute('aria-label', copy.backplateAria);
 
     this.ctrlFormat.setAttribute('aria-checked', String(this.settings.format === '12h'));
     this.ctrlLang.setAttribute('aria-checked', String(this.settings.lang === 'en'));
     this.ctrlTheme.setAttribute('aria-checked', String(this.settings.theme === 'dark'));
+    this.syncLoupeUI(this.movement.getCadence());
 
     this.updateCrownAria();
 
@@ -561,6 +595,7 @@ class VakitnameApp {
       },
       setCadence: (mode: CadenceMode) => {
         this.movement.setCadence(mode);
+        this.syncLoupeUI(mode);
       },
       getCadence: () => this.movement.getCadence(),
       getCaliberSnapshot: () => {

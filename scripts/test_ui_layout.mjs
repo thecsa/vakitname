@@ -809,6 +809,247 @@ async function run() {
     check('T19_FRONT_HOVER_ZERO_JITTER', hoverOk, JSON.stringify(hoverResults));
 
     // ------------------------------------------------------------
+    // T20: Backplate sharpness (no 3D/blur), SVG emblem & WCAG AA contrast
+    // ------------------------------------------------------------
+    const t20Themes = {};
+    for (const theme of ['light', 'dark']) {
+      await cdp.setViewport(1440, 900, false);
+      await cdp.setReducedMotion(false);
+      await cdp.goto(`${BASE_URL}/?time=14:30&theme=${theme}&lang=tr&format=24h`, 900);
+      await cdp.eval(async () => {
+        document.getElementById('brass-crown').click();
+        await new Promise((resolve) => {
+          const start = performance.now();
+          function waitBackAndBloom() {
+            const back = document.getElementById('face-back');
+            const mcs = [...back.querySelectorAll('.mech-control')];
+            const settled =
+              window.__authorClock.getState().phase === 'back' &&
+              back.classList.contains('switches-bloom') &&
+              mcs.every((el) => parseFloat(getComputedStyle(el).opacity || '0') >= 0.99);
+            if (settled || performance.now() - start > 5000) resolve();
+            else requestAnimationFrame(waitBackAndBloom);
+          }
+          requestAnimationFrame(waitBackAndBloom);
+        });
+        await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+      });
+
+      t20Themes[theme] = await cdp.eval(() => {
+        const parseColor = (str) => {
+          const m = str && str.match(/rgba?\(\s*([\d.]+)\s*,\s*([\d.]+)\s*,\s*([\d.]+)(?:\s*,\s*([\d.]+))?\s*\)/);
+          if (!m) return null;
+          return {
+            r: Number(m[1]),
+            g: Number(m[2]),
+            b: Number(m[3]),
+            a: m[4] === undefined ? 1 : Number(m[4])
+          };
+        };
+
+        const composite = (fg, bg) => {
+          const a = fg.a + bg.a * (1 - fg.a);
+          if (a === 0) return { r: 0, g: 0, b: 0, a: 0 };
+          return {
+            r: (fg.r * fg.a + bg.r * bg.a * (1 - fg.a)) / a,
+            g: (fg.g * fg.a + bg.g * bg.a * (1 - fg.a)) / a,
+            b: (fg.b * fg.a + bg.b * bg.a * (1 - fg.a)) / a,
+            a
+          };
+        };
+
+        const effectiveBg = (el) => {
+          let bg = { r: 0, g: 0, b: 0, a: 0 };
+          const layers = [];
+          let cur = el;
+          while (cur && cur.nodeType === 1) {
+            const c = parseColor(getComputedStyle(cur).backgroundColor);
+            if (c && c.a > 0) {
+              layers.push(c);
+              if (c.a >= 0.999) break;
+            }
+            cur = cur.parentElement;
+          }
+          bg = { r: 235, g: 228, b: 213, a: 1 }; // fallback only if entire chain is transparent
+          if (layers.length > 0 && layers[layers.length - 1].a >= 0.999) {
+            bg = layers[layers.length - 1];
+            for (let i = layers.length - 2; i >= 0; i--) {
+              bg = composite(layers[i], bg);
+            }
+          } else {
+            for (let i = layers.length - 1; i >= 0; i--) {
+              bg = composite(layers[i], bg);
+            }
+          }
+          return bg;
+        };
+
+        const effectiveOpacity = (el, stopAt) => {
+          let op = 1;
+          let cur = el;
+          while (cur && cur.nodeType === 1 && cur !== stopAt) {
+            op *= parseFloat(getComputedStyle(cur).opacity || '1');
+            cur = cur.parentElement;
+          }
+          return op;
+        };
+
+        const relLum = ({ r, g, b }) => {
+          const toLin = (c) => {
+            const s = c / 255;
+            return s <= 0.03928 ? s / 12.92 : Math.pow((s + 0.055) / 1.055, 2.4);
+          };
+          return 0.2126 * toLin(r) + 0.7152 * toLin(g) + 0.0722 * toLin(b);
+        };
+
+        const contrastRatio = (fgEl, bgEl) => {
+          if (!fgEl || !bgEl) return { ratio: 0, missing: true };
+          const bg = effectiveBg(bgEl);
+          const rawFg = parseColor(getComputedStyle(fgEl).color);
+          if (!rawFg) return { ratio: 0, missing: true };
+          const fgOp = rawFg.a * effectiveOpacity(fgEl, bgEl);
+          const fg = composite({ r: rawFg.r, g: rawFg.g, b: rawFg.b, a: fgOp }, bg);
+          const l1 = relLum(fg);
+          const l2 = relLum(bg);
+          const ratio = (Math.max(l1, l2) + 0.05) / (Math.min(l1, l2) + 0.05);
+          return {
+            ratio: Number(ratio.toFixed(2)),
+            fg: `rgb(${Math.round(fg.r)},${Math.round(fg.g)},${Math.round(fg.b)})`,
+            bg: `rgb(${Math.round(bg.r)},${Math.round(bg.g)},${Math.round(bg.b)})`,
+            op: Number(fgOp.toFixed(2))
+          };
+        };
+
+        const back = document.getElementById('face-back');
+        const allDesc = [...back.querySelectorAll('*')];
+        const bad3d = allDesc
+          .filter((el) => {
+            const cs = getComputedStyle(el);
+            return cs.transformStyle === 'preserve-3d' || cs.perspective !== 'none';
+          })
+          .map((el) => `${el.tagName}.${el.className}`);
+
+        const blurSelectors = ['.instrument-rail', '.engraved-caliber', '.enamel-time-aperture', '.loupe-cadence'];
+        const blurNodes = [];
+        for (const sel of blurSelectors) {
+          const el = back.querySelector(sel);
+          if (el) blurNodes.push(el);
+        }
+        for (const sw of back.querySelectorAll('.mech-switch, .mech-switch *')) {
+          blurNodes.push(sw);
+        }
+        const badBlur = blurNodes
+          .filter((el) => {
+            const cs = getComputedStyle(el);
+            const bf = cs.backdropFilter || cs.webkitBackdropFilter || 'none';
+            return bf !== 'none';
+          })
+          .map((el) => `${el.tagName}.${el.className}`);
+
+        const borderChecks = {};
+        for (const sel of ['.switch-track', '.drum-window', '.astro-housing', '.loupe-cadence']) {
+          const el = back.querySelector(sel);
+          if (!el) {
+            borderChecks[sel] = { exists: false, ok: false };
+          } else {
+            const cs = getComputedStyle(el);
+            const w = parseFloat(cs.borderTopWidth || '0');
+            const st = cs.borderTopStyle;
+            borderChecks[sel] = { exists: true, w, st, ok: w >= 1 && st === 'solid' };
+          }
+        }
+
+        const emblem = back.querySelector('#ctrl-theme svg.astro-emblem');
+        const emblemShapes = emblem ? emblem.querySelectorAll('circle, path, rect, polygon, line, ellipse').length : 0;
+
+        const bay = back.querySelector('.controls-bay');
+        const track = back.querySelector('.switch-track');
+        const puck = back.querySelector('.slider-puck');
+        const drumFace = back.querySelector('#lang-face') || back.querySelector('.drum-face');
+        const astroHousing = back.querySelector('.astro-housing');
+        const loupeBtns = [...back.querySelectorAll('.loupe-btn')];
+
+        const contrasts = {
+          labelFormat: contrastRatio(document.getElementById('label-format'), bay),
+          labelLang: contrastRatio(document.getElementById('label-lang'), bay),
+          labelTheme: contrastRatio(document.getElementById('label-theme'), bay),
+          formatActive: contrastRatio(document.getElementById('opt-format-24'), puck),
+          formatInactive: contrastRatio(document.getElementById('opt-format-12'), track),
+          langActive: contrastRatio(drumFace, drumFace),
+          themeDay: contrastRatio(document.getElementById('opt-theme-day'), astroHousing),
+          themeNight: contrastRatio(document.getElementById('opt-theme-night'), astroHousing),
+          loupeCount: loupeBtns.length
+        };
+        for (const btn of loupeBtns) {
+          const key = `loupe_${btn.dataset.cadence}_${btn.getAttribute('aria-checked')}`;
+          contrasts[key] = contrastRatio(btn, btn);
+        }
+
+        return { bad3d, badBlur, borderChecks, hasEmblem: Boolean(emblem), emblemShapes, contrasts };
+      });
+    }
+
+    // 320x720 instrument-rail single-row no-overlap check
+    await cdp.setViewport(320, 720, true);
+    await cdp.goto(`${BASE_URL}/?time=14:30&theme=light&lang=tr&format=24h`, 900);
+    await cdp.eval(async () => {
+      document.getElementById('brass-crown').click();
+      await new Promise((resolve) => {
+        const start = performance.now();
+        function waitBack() {
+          if (window.__authorClock.getState().phase === 'back' || performance.now() - start > 3200) resolve();
+          else requestAnimationFrame(waitBack);
+        }
+        requestAnimationFrame(waitBack);
+      });
+    });
+    const rail320 = await cdp.eval(() => {
+      const rail = document.querySelector('.instrument-rail');
+      const cal = document.querySelector('.engraved-caliber');
+      const loupe = document.querySelector('.loupe-cadence');
+      const enamel = document.querySelector('.enamel-time-aperture');
+      if (!rail || !cal || !loupe || !enamel) return { exists: false };
+      const rR = rail.getBoundingClientRect();
+      const cR = cal.getBoundingClientRect();
+      const lR = loupe.getBoundingClientRect();
+      const eR = enamel.getBoundingClientRect();
+      return {
+        exists: true,
+        calToLoupe: Number((lR.left - cR.right).toFixed(1)),
+        loupeToEnamel: Number((eR.left - lR.right).toFixed(1)),
+        enamelInside: eR.right <= rR.right + 1,
+        noOverlap: cR.right <= lR.left + 1 && lR.right <= eR.left + 1,
+        sameRow:
+          Math.abs((cR.top + cR.bottom) / 2 - (lR.top + lR.bottom) / 2) <= 4 &&
+          Math.abs((lR.top + lR.bottom) / 2 - (eR.top + eR.bottom) / 2) <= 4
+      };
+    });
+
+    const t20ThemeOk = (t) => {
+      const bordersOk = Object.values(t.borderChecks).every((b) => b.ok);
+      const contrastEntries = Object.entries(t.contrasts).filter(([k]) => k !== 'loupeCount');
+      const contrastsOk =
+        t.contrasts.loupeCount === 3 &&
+        contrastEntries.every(([, v]) => !v.missing && v.ratio >= 4.5);
+      return (
+        t.bad3d.length === 0 &&
+        t.badBlur.length === 0 &&
+        bordersOk &&
+        t.hasEmblem &&
+        t.emblemShapes >= 3 &&
+        contrastsOk
+      );
+    };
+    const t20Ok =
+      t20ThemeOk(t20Themes.light) &&
+      t20ThemeOk(t20Themes.dark) &&
+      rail320.exists &&
+      rail320.noOverlap &&
+      rail320.enamelInside &&
+      rail320.sameRow;
+    check('T20_BACKPLATE_SHARPNESS_AND_WCAG_CONTRAST', t20Ok, JSON.stringify({ ...t20Themes, rail320 }));
+
+    // ------------------------------------------------------------
     // T21: Vandercook proof roller idle stability on pinned time
     // ------------------------------------------------------------
     await cdp.setViewport(1440, 900, false);
@@ -842,6 +1083,109 @@ async function run() {
       isClean(rollerIdle.initial) && isClean(rollerIdle.afterProbe),
       JSON.stringify(rollerIdle)
     );
+
+    // ------------------------------------------------------------
+    // T22: Movement live render & loupe cadence buttons (¼×, 1×, 10×)
+    // ------------------------------------------------------------
+    await cdp.setViewport(1440, 900, false);
+    await cdp.setReducedMotion(false);
+    await cdp.goto(`${BASE_URL}/?time=14:30&theme=light&lang=tr&format=24h`, 900);
+    await cdp.eval(async () => {
+      document.getElementById('brass-crown').click();
+      await new Promise((resolve) => {
+        const start = performance.now();
+        function waitBack() {
+          if (window.__authorClock.getState().phase === 'back' || performance.now() - start > 3200) resolve();
+          else requestAnimationFrame(waitBack);
+        }
+        requestAnimationFrame(waitBack);
+      });
+    });
+    const cadenceRes = await cdp.eval(async () => {
+      const btns = [...document.querySelectorAll('.loupe-btn')];
+      const modes = btns.map((b) => b.dataset.cadence);
+      const defaultBtn = btns.find((b) => b.dataset.cadence === '1');
+      const defaultChecked = defaultBtn ? defaultBtn.getAttribute('aria-checked') === 'true' : false;
+
+      const sampleMode = async (mode) => {
+        const btn = btns.find((b) => b.dataset.cadence === String(mode));
+        if (!btn) return { missing: true };
+        btn.click();
+        const activeCadence = window.__authorClock.getCadence();
+        const s0 = window.__authorClock.getCaliberSnapshot();
+        // Wait at least 900ms AND >= 4 rendered rAF ticks (immune to SwiftShader stalls)
+        await new Promise((resolve) => {
+          const start = performance.now();
+          let frames = 0;
+          function step() {
+            frames++;
+            const elapsed = performance.now() - start;
+            if ((elapsed >= 900 && frames >= 4) || elapsed >= 4500) resolve();
+            else requestAnimationFrame(step);
+          }
+          requestAnimationFrame(step);
+        });
+        const s1 = window.__authorClock.getCaliberSnapshot();
+        return {
+          missing: false,
+          activeCadence,
+          ariaChecked: btn.getAttribute('aria-checked'),
+          simDelta: Number((s1.simTimeMs - s0.simTimeMs).toFixed(1)),
+          escapeDelta: Number((s1.escapeAngleRad - s0.escapeAngleRad).toFixed(5))
+        };
+      };
+
+      const m025 = await sampleMode(0.25);
+      const m1 = await sampleMode(1);
+      const m10 = await sampleMode(10);
+
+      // Verify movement canvas is non-blank multi-colored
+      const canvas = document.getElementById('movement-canvas');
+      const probe = document.createElement('canvas');
+      probe.width = 160;
+      probe.height = 80;
+      const pctx = probe.getContext('2d');
+      pctx.drawImage(canvas, 0, 0, probe.width, probe.height);
+      const data = pctx.getImageData(0, 0, probe.width, probe.height).data;
+      const colors = new Set();
+      for (let i = 0; i < data.length; i += 16) {
+        const key = `${data[i] >> 4}-${data[i + 1] >> 4}-${data[i + 2] >> 4}`;
+        colors.add(key);
+      }
+
+      return {
+        btnCount: btns.length,
+        modes,
+        defaultChecked,
+        m025,
+        m1,
+        m10,
+        uniqueColorBuckets: colors.size,
+        frontTime: document.getElementById('clock-time').textContent,
+        backTime: document.getElementById('back-live-time').textContent
+      };
+    });
+    const t22Ok =
+      cadenceRes.btnCount === 3 &&
+      cadenceRes.modes.includes('0.25') &&
+      cadenceRes.modes.includes('1') &&
+      cadenceRes.modes.includes('10') &&
+      cadenceRes.defaultChecked &&
+      !cadenceRes.m025.missing &&
+      !cadenceRes.m1.missing &&
+      !cadenceRes.m10.missing &&
+      cadenceRes.m025.activeCadence === 0.25 &&
+      cadenceRes.m1.activeCadence === 1 &&
+      cadenceRes.m10.activeCadence === 10 &&
+      cadenceRes.m025.simDelta > 0 &&
+      cadenceRes.m1.simDelta > 0 &&
+      cadenceRes.m10.simDelta > 0 &&
+      cadenceRes.m10.escapeDelta > cadenceRes.m1.escapeDelta &&
+      cadenceRes.m1.escapeDelta > cadenceRes.m025.escapeDelta &&
+      cadenceRes.uniqueColorBuckets >= 20 &&
+      cadenceRes.frontTime === '14:30' &&
+      cadenceRes.backTime === '14:30';
+    check('T22_MOVEMENT_LIVE_AND_LOUPE_CADENCE', t22Ok, JSON.stringify(cadenceRes));
   } finally {
     ws.close();
     proc.kill();

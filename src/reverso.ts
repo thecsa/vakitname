@@ -213,7 +213,11 @@ export class ReversoController {
     // Decoupled light & geometry: settled face stays strictly transform: none & flat for razor-sharp subpixel text!
     this.cardEl.classList.remove('in-motion');
     this.cardEl.style.transform = 'none';
-    this.cardEl.style.willChange = 'auto';
+    if (this.scene && this.scene.isWebGLReady()) {
+      this.scene.setFlipAngle((this.angleDeg * Math.PI) / 180);
+      this.scene.setLift(0);
+      this.scene.setTilt(0, 0);
+    }
     this.frontEl.style.visibility = 'visible';
     this.frontEl.style.opacity = '1';
     this.frontEl.style.pointerEvents = 'auto';
@@ -245,7 +249,11 @@ export class ReversoController {
 
     this.cardEl.classList.remove('in-motion');
     this.cardEl.style.transform = 'none';
-    this.cardEl.style.willChange = 'auto';
+    if (this.scene && this.scene.isWebGLReady()) {
+      this.scene.setFlipAngle((this.angleDeg * Math.PI) / 180);
+      this.scene.setLift(0);
+      this.scene.setTilt(0, 0);
+    }
 
     this.frontEl.style.visibility = 'hidden';
     this.frontEl.style.opacity = '0';
@@ -466,7 +474,6 @@ export class ReversoController {
     // Apply DOM 3D transform ONLY during active flip/scrub; settled faces stay transform: none!
     const inMotion = this.phase === 'opening' || this.phase === 'closing' || this.phase === 'scrubbing';
     if (inMotion) {
-      this.cardEl.style.willChange = 'transform';
       const showBack = this.angleDeg >= 89.5;
       const domAngleY = showBack ? this.angleDeg - 180 : this.angleDeg;
       const isPortrait = window.matchMedia('(max-width: 680px) and (orientation: portrait), (max-width: 520px)').matches;
@@ -484,7 +491,6 @@ export class ReversoController {
       this.stageEl.dataset.flipped = showBack ? 'true' : 'false';
     } else if (this.cardEl.style.transform !== 'none') {
       this.cardEl.style.transform = 'none';
-      this.cardEl.style.willChange = 'auto';
     }
 
     const crownPullStr = this.crownPull === 0 ? '0' : this.crownPull === 1 ? '1' : this.crownPull.toFixed(3);

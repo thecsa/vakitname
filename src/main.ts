@@ -549,6 +549,9 @@ class VakitnameApp {
         this.manualTimeOverride = getMinuteKey(nextDate);
         void this.renderNow(true, true);
       },
+      probeMinuteRender: (useRollerTransition: boolean) => {
+        void this.renderNow(useRollerTransition, false);
+      },
       setTimeOverride: (hhmm: string | null) => {
         this.manualTimeOverride = hhmm;
         void this.renderNow(false);

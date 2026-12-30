@@ -12,7 +12,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 
 const BASE_URL = process.argv[2] || 'http://127.0.0.1:4173';
-const SHOTS_DIR = '/home/thecsa/Projeler/author-clock/.taste-skill/shots_v4';
+const SHOTS_DIR = '/home/thecsa/Projeler/author-clock/.taste-skill/shots_v5';
 fs.mkdirSync(SHOTS_DIR, { recursive: true });
 
 const RED = '\x1b[91m';
@@ -827,10 +827,10 @@ async function run() {
         };
       };
       const initial = read();
-      window.__authorClock.setTimeOverride('14:30');
+      window.__authorClock.probeMinuteRender(true);
       await new Promise((r) => setTimeout(r, 150));
-      const afterSameMin = read();
-      return { initial, afterSameMin };
+      const afterProbe = read();
+      return { initial, afterProbe };
     });
     const isClean = (s) =>
       !s.hasActiveClass &&
@@ -839,7 +839,7 @@ async function run() {
       (s.curClipPath === '' || s.curClipPath === 'none');
     check(
       'T21_VANDERCOOK_IDLE_STABILITY',
-      isClean(rollerIdle.initial) && isClean(rollerIdle.afterSameMin),
+      isClean(rollerIdle.initial) && isClean(rollerIdle.afterProbe),
       JSON.stringify(rollerIdle)
     );
   } finally {

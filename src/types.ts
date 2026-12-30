@@ -28,6 +28,7 @@ declare global {
   interface Window {
     __authorClock?: {
       triggerMinuteTransition: () => void;
+      probeMinuteRender: (useRollerTransition: boolean) => void;
       setTimeOverride: (hhmm: string | null) => void;
       windCrown: (deltaRad: number) => void;
       setCadence: (mode: CadenceMode) => void;

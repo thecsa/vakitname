@@ -1,17 +1,20 @@
 #!/usr/bin/env node
 /**
- * VAKİTNAME Cal. 1440 — Mathematical & Horological Kinematics Unit Test
- * Runs directly on src/caliber.ts under Node 26 native TypeScript stripping.
+ * VAKİTNAME Cal. 1440 v5.0.0 — Mathematical & Horological Kinematics Unit Test
+ * Runs directly on src/caliber.ts under Node native TypeScript stripping.
  */
 
 import {
   BRIDGES,
+  CADENCE_MODES,
   CALIBER_PIVOTS,
   CALIBER_WHEELS,
   DEG2RAD,
   ESCAPEMENT_SPEC,
   RAD2DEG,
+  advanceSimTime,
   applyCrownWind,
+  computeMeshPhases,
   createInitialWindingState,
   evaluateCaliberState,
   verifyCaliberGeometry
@@ -34,9 +37,15 @@ function check(name, cond, detail = '') {
   }
 }
 
+function wrapMod(angle, period) {
+  let r = angle % period;
+  if (r < 0) r += period;
+  return Math.min(r, period - r);
+}
+
 const geo = verifyCaliberGeometry();
 
-// 1. All 7 mesh/tangent distance errors <= 1e-10
+// K01. All 7 mesh/tangent distance errors <= 1e-10
 const maxErr = Math.max(...Object.values(geo.meshErrors));
 check(
   'K01_MESH_CENTER_DISTANCES_EXACT',
@@ -44,22 +53,30 @@ check(
   `maxErr=${maxErr.toExponential(3)} (${JSON.stringify(Object.fromEntries(Object.entries(geo.meshErrors).map(([k, v]) => [k, Number(v.toExponential(2))])))})`
 );
 
-// 2. Crown wheel bottom tangent sits strictly on stem axis y = 150.0
+// K02. Crown wheel bottom tangent sits strictly on stem axis y = 150.0
 check(
   'K02_CROWN_TANGENT_ON_STEM_AXIS',
   Math.abs(geo.crownBottomTangentY - 150.0) <= 1e-10,
   `crownBottomY=${geo.crownBottomTangentY.toFixed(12)}`
 );
 
-// 3. All 8 horological pivots supported inside the 4 real bridge polygons
+// K03. All 8 horological pivots strictly enclosed inside the 5 openwork bridges
+const expectedBridgeKeys = ['barrelBridge', 'trainBridge', 'escapeCock', 'palletBridge', 'balanceBridge'];
+const actualBridgeKeys = Object.keys(BRIDGES);
+const has5Bridges =
+  actualBridgeKeys.length === 5 &&
+  expectedBridgeKeys.every((k) => actualBridgeKeys.includes(k)) &&
+  !actualBridgeKeys.includes('balanceCock');
 const missingPivots = Object.entries(geo.pivotContainment).filter(([, ok]) => !ok).map(([k]) => k);
 check(
-  'K03_ALL_8_PIVOTS_INSIDE_4_BRIDGES',
-  missingPivots.length === 0,
-  missingPivots.length === 0 ? '8/8 pivots contained' : `outside=${missingPivots.join(',')}`
+  'K03_ALL_8_PIVOTS_INSIDE_5_BRIDGES',
+  has5Bridges && missingPivots.length === 0 && Object.keys(geo.pivotContainment).length === 8,
+  has5Bridges && missingPivots.length === 0
+    ? '8/8 pivots contained in 5 bridges'
+    : `bridges=[${actualBridgeKeys.join(',')}] outside=[${missingPivots.join(',')}]`
 );
 
-// 4. Bridges fit cleanly inside virtual 720 x 300 caliber plate
+// K04. All 5 bridge polygons fit cleanly inside virtual 720 x 300 caliber plate
 let outOfPlate = [];
 for (const [bName, bridge] of Object.entries(BRIDGES)) {
   for (const pt of bridge.polygon) {
@@ -71,10 +88,10 @@ for (const [bName, bridge] of Object.entries(BRIDGES)) {
 check(
   'K04_BRIDGES_INSIDE_720x300_PLATE',
   outOfPlate.length === 0,
-  outOfPlate.length === 0 ? `plate=720x300 clean` : `out=${outOfPlate.join(', ')}`
+  outOfPlate.length === 0 ? 'plate=720x300 clean (5 bridges)' : `out=${outOfPlate.join(', ')}`
 );
 
-// 5. Swiss lever Law-of-Sines closure & anti-collision stone arc
+// K05. Swiss lever Law-of-Sines closure
 const s = ESCAPEMENT_SPEC;
 const sineErr = Math.abs(
   s.rImp / Math.sin(s.alphaPDeg * DEG2RAD) - s.lSlotExit / Math.sin(s.betaLiftDeg * DEG2RAD)
@@ -86,41 +103,69 @@ check(
   `sineErr=${sineErr.toExponential(2)} closureErr=${closureErr.toExponential(2)} rImp=${s.rImp.toFixed(4)} lSlotExit=${s.lSlotExit.toFixed(4)}`
 );
 
+// K06. Stone sweep arc < half tooth pitch arc
 check(
   'K06_STONE_SWEEP_LESS_THAN_HALF_PITCH',
   s.stoneSweepArc < s.halfToothPitchArc,
   `stoneArc=${s.stoneSweepArc.toFixed(3)}px < halfPitch=${s.halfToothPitchArc.toFixed(3)}px`
 );
 
-// 6. Guard dart clearance exact 0.80 px
+// K07. Guard dart clearance exact 0.80 px
 check(
   'K07_GUARD_DART_CLEARANCE_EXACT',
   Math.abs(s.dartClearance - 0.8) <= 1e-10,
   `clearance=${s.dartClearance.toFixed(6)}px`
 );
 
-// 7. 4-phase beat kinematics: exact +12.000° per 200ms beat, Phase D dead lock zero velocity
+// K08. 0° zero-crossing sync & Phase D dead lock
 const w0 = createInitialWindingState();
-const kLockA = evaluateCaliberState(70, w0);
-const kLockB = evaluateCaliberState(190, w0);
-const kNextLock = evaluateCaliberState(270, w0);
+const kZero = evaluateCaliberState(0, w0);
+const kPosHalf = evaluateCaliberState(100, w0);
+const kNegHalf = evaluateCaliberState(300, w0);
+const kLockA = evaluateCaliberState(50, w0);
+const kLockB = evaluateCaliberState(180, w0);
+const kLiftPos = evaluateCaliberState(4, w0);
+const kLiftPreNext = evaluateCaliberState(196, w0);
+const kLiftPostNext = evaluateCaliberState(204, w0);
+
 const lockVel = Math.abs(kLockB.escapeAngleRad - kLockA.escapeAngleRad);
-const beatStepDeg = (kNextLock.escapeAngleRad - kLockA.escapeAngleRad) * RAD2DEG;
+const beatStepDeg = (kNegHalf.escapeAngleRad - kPosHalf.escapeAngleRad) * RAD2DEG;
+const oppositeLiftSign =
+  kLiftPos.balanceAngleRad > 0 &&
+  kLiftPos.palletAngleRad < 0 &&
+  kLiftPreNext.balanceAngleRad > 0 &&
+  kLiftPreNext.palletAngleRad < 0 &&
+  kLiftPostNext.balanceAngleRad < 0 &&
+  kLiftPostNext.palletAngleRad > 0;
+
 check(
-  'K08_PHASE_D_ZERO_VELOCITY_AND_12DEG_STEP',
-  kLockA.phaseName === 'D_LOCK' && kLockB.phaseName === 'D_LOCK' && lockVel === 0 && Math.abs(beatStepDeg - 12.0) <= 1e-10,
-  `lockVel=${lockVel} stepDeg=${beatStepDeg.toFixed(6)}`
+  'K08_ZERO_CROSSING_SYNC_AND_PHASE_D_LOCK',
+  kZero.phaseName === 'A_LIFT' &&
+    Math.abs(kZero.balanceAngleRad) < 1e-10 &&
+    Math.abs(kZero.palletAngleRad) < 1e-10 &&
+    kPosHalf.phaseName === 'D_LOCK' &&
+    Math.abs(kPosHalf.balanceAngleRad * RAD2DEG - 250) < 1e-10 &&
+    kNegHalf.phaseName === 'D_LOCK' &&
+    Math.abs(kNegHalf.balanceAngleRad * RAD2DEG + 250) < 1e-10 &&
+    lockVel === 0 &&
+    Math.abs(beatStepDeg - 12.0) <= 1e-10 &&
+    oppositeLiftSign,
+  `t0=${kZero.phaseName}(bal=${kZero.balanceAngleRad.toExponential(1)},pal=${kZero.palletAngleRad.toExponential(1)}) ` +
+    `t100=${kPosHalf.phaseName}(${(kPosHalf.balanceAngleRad * RAD2DEG).toFixed(2)}°) ` +
+    `t300=${kNegHalf.phaseName}(${(kNegHalf.balanceAngleRad * RAD2DEG).toFixed(2)}°) ` +
+    `lockVel=${lockVel} stepDeg=${beatStepDeg.toFixed(6)} oppLift=${oppositeLiftSign}`
 );
 
-const kDrop = evaluateCaliberState(48, w0);
+// K09. Phase B Drop ruby spark at simMs = 10
+const kDrop = evaluateCaliberState(10, w0);
 check(
   'K09_PHASE_B_DROP_RUBY_SPARK',
   kDrop.phaseName === 'B_DROP' && kDrop.rubySpark > 0.65,
   `phase=${kDrop.phaseName} rubySpark=${kDrop.rubySpark.toFixed(3)}`
 );
 
-// 8. Exact 18,000 vph going train reduction ratios
-const kRun = evaluateCaliberState(1270, w0);
+// K10. Exact 18,000 vph going train reduction ratios at simMs = 1300
+const kRun = evaluateCaliberState(1300, w0);
 const r4 = kRun.fourthAngleRad / kRun.escapeAngleRad;
 const r3 = kRun.thirdAngleRad / kRun.escapeAngleRad;
 const rC = kRun.centerAngleRad / kRun.escapeAngleRad;
@@ -134,7 +179,7 @@ check(
   `4th=${r4.toFixed(4)} 3rd=${r3.toFixed(5)} ctr=${rC.toFixed(6)} brl=${rB.toFixed(6)}`
 );
 
-// 9. Keyless winding strictly isolated from barrel drum & going train
+// K11. Keyless winding strictly isolated from barrel drum & going train; 5-spoke skeletonized ratchet
 const windBefore = evaluateCaliberState(120, w0);
 const wAfter = applyCrownWind(w0, Math.PI / 2, 120);
 const windAfter = evaluateCaliberState(120, wAfter);
@@ -147,8 +192,172 @@ const trainUntouched =
   windAfter.escapeAngleRad === windBefore.escapeAngleRad;
 check(
   'K11_KEYLESS_WINDING_ISOLATION',
-  trainUntouched && Math.abs(ratchetRatio - -32 / 48) <= 1e-12 && CALIBER_WHEELS.crown.teeth === 32 && CALIBER_WHEELS.ratchet.teeth === 48 && Math.abs(CALIBER_PIVOTS.crown.y + CALIBER_WHEELS.crown.pitchR - 150) <= 1e-10,
-  `ratchetOverCrown=${ratchetRatio.toFixed(6)} trainUntouched=${trainUntouched}`
+  trainUntouched &&
+    Math.abs(ratchetRatio - -32 / 48) <= 1e-12 &&
+    CALIBER_WHEELS.crown.teeth === 32 &&
+    CALIBER_WHEELS.ratchet.teeth === 48 &&
+    CALIBER_WHEELS.ratchet.spokes === 5 &&
+    Math.abs(CALIBER_PIVOTS.crown.y + CALIBER_WHEELS.crown.pitchR - 150) <= 1e-10,
+  `ratchetOverCrown=${ratchetRatio.toFixed(6)} ratchetSpokes=${CALIBER_WHEELS.ratchet.spokes} trainUntouched=${trainUntouched}`
+);
+
+// K12. Analytical contact-angle tooth-into-valley alignment for all 5 mating pairs
+const phases = computeMeshPhases();
+const pairs = [
+  { name: 'barrel->centerPinion', driver: 'barrel', driven: 'center', zDriven: CALIBER_WHEELS.center.pinionTeeth, usePinion: true },
+  { name: 'center->thirdPinion', driver: 'center', driven: 'third', zDriven: CALIBER_WHEELS.third.pinionTeeth, usePinion: true },
+  { name: 'third->fourthPinion', driver: 'third', driven: 'fourth', zDriven: CALIBER_WHEELS.fourth.pinionTeeth, usePinion: true },
+  { name: 'fourth->escapePinion', driver: 'fourth', driven: 'escape', zDriven: CALIBER_WHEELS.escape.pinionTeeth, usePinion: true },
+  { name: 'crown->ratchet', driver: 'crown', driven: 'ratchet', zDriven: CALIBER_WHEELS.ratchet.teeth, usePinion: false }
+];
+
+const angleField = (kin, id) => kin[`${id}AngleRad`];
+const wWind = applyCrownWind(w0, 0.73, 2480);
+const testCases = [
+  { label: 't=0', ms: 0, w: w0 },
+  { label: 't=137', ms: 137, w: w0 },
+  { label: 't=2480+wind', ms: 2480, w: wWind }
+];
+
+let maxPhaseErr = 0;
+let k12Details = [];
+for (const tc of testCases) {
+  const kin = evaluateCaliberState(tc.ms, tc.w);
+  for (const p of pairs) {
+    const wDrv = CALIBER_WHEELS[p.driver];
+    const wDvn = CALIBER_WHEELS[p.driven];
+    const theta = Math.atan2(wDvn.center.y - wDrv.center.y, wDvn.center.x - wDrv.center.x);
+    const drvPhase = phases[p.driver].wheelPhase;
+    const dvnPhase = p.usePinion ? phases[p.driven].pinionPhase : phases[p.driven].wheelPhase;
+
+    // Exact static alignment at phase=0 (driver tooth tip -> θ; driven valley center -> θ+π)
+    const staticDrvErr = wrapMod(drvPhase - theta, (2 * Math.PI) / wDrv.teeth);
+    const staticDvnErr = wrapMod(dvnPhase - (theta + Math.PI) - Math.PI / p.zDriven, (2 * Math.PI) / p.zDriven);
+
+    // Exact dynamic tooth-into-valley interlocking at ANY timestamp t (and any crown wind!)
+    // Tooth phase distance of driver tip from θ + tooth phase distance of driven valley from θ+π ≡ 0 (mod 2π)
+    const drvRel = (angleField(kin, p.driver) + drvPhase - theta) * wDrv.teeth;
+    const dvnRel = (angleField(kin, p.driven) + dvnPhase - (theta + Math.PI) - Math.PI / p.zDriven) * p.zDriven;
+    const meshErr = wrapMod(drvRel + dvnRel, 2 * Math.PI);
+
+    const err = Math.max(staticDrvErr, staticDvnErr, meshErr);
+    if (err > maxPhaseErr) maxPhaseErr = err;
+    if (err > 1e-10) {
+      k12Details.push(`${tc.label}:${p.name}=${err.toExponential(2)}`);
+    }
+  }
+}
+
+// Verify winding isolation under 10x cadence too
+const t10x = advanceSimTime(100, 120, 10);
+const k10Before = evaluateCaliberState(t10x, w0);
+const k10After = evaluateCaliberState(t10x, applyCrownWind(w0, 0.73, t10x));
+const wind10xIsolated =
+  k10After.barrelAngleRad === k10Before.barrelAngleRad &&
+  k10After.centerAngleRad === k10Before.centerAngleRad &&
+  k10After.thirdAngleRad === k10Before.thirdAngleRad &&
+  k10After.fourthAngleRad === k10Before.fourthAngleRad &&
+  k10After.escapeAngleRad === k10Before.escapeAngleRad;
+
+check(
+  'K12_ANALYTICAL_CONTACT_ANGLE_MESHING',
+  Number.isFinite(maxPhaseErr) && maxPhaseErr <= 1e-10 && wind10xIsolated,
+  `maxPhaseErr=${maxPhaseErr.toExponential(3)} wind10xIsolated=${wind10xIsolated}${k12Details.length ? ' fails=[' + k12Details.join(',') + ']' : ''}`
+);
+
+// K13. Escape-circle pallet stones, 1:1 double roller, symmetric banking pins
+const entryR = Math.hypot(
+  s.entryStoneWorldRest.x - CALIBER_PIVOTS.escape.x,
+  s.entryStoneWorldRest.y - CALIBER_PIVOTS.escape.y
+);
+const exitR = Math.hypot(
+  s.exitStoneWorldRest.x - CALIBER_PIVOTS.escape.x,
+  s.exitStoneWorldRest.y - CALIBER_PIVOTS.escape.y
+);
+const angEntry = Math.atan2(
+  s.entryStoneWorldRest.y - CALIBER_PIVOTS.escape.y,
+  s.entryStoneWorldRest.x - CALIBER_PIVOTS.escape.x
+);
+const angExit = Math.atan2(
+  s.exitStoneWorldRest.y - CALIBER_PIVOTS.escape.y,
+  s.exitStoneWorldRest.x - CALIBER_PIVOTS.escape.x
+);
+let spanDeg = Math.abs(angExit - angEntry) * RAD2DEG;
+if (spanDeg > 180) spanDeg = 360 - spanDeg;
+
+const entryBackX = CALIBER_PIVOTS.pallet.x + s.entryStoneLocal.x;
+const entryBackY = CALIBER_PIVOTS.pallet.y + s.entryStoneLocal.y;
+const exitBackX = CALIBER_PIVOTS.pallet.x + s.exitStoneLocal.x;
+const exitBackY = CALIBER_PIVOTS.pallet.y + s.exitStoneLocal.y;
+const localBackErr = Math.max(
+  Math.hypot(entryBackX - s.entryStoneWorldRest.x, entryBackY - s.entryStoneWorldRest.y),
+  Math.hypot(exitBackX - s.exitStoneWorldRest.x, exitBackY - s.exitStoneWorldRest.y)
+);
+
+const k73 = evaluateCaliberState(73, w0);
+const bankUpperAng = Math.atan2(
+  s.bankingPinUpper.y - CALIBER_PIVOTS.pallet.y,
+  s.bankingPinUpper.x - CALIBER_PIVOTS.pallet.x
+);
+const bankLowerAng = Math.atan2(
+  s.bankingPinLower.y - CALIBER_PIVOTS.pallet.y,
+  s.bankingPinLower.x - CALIBER_PIVOTS.pallet.x
+);
+// Relative to -X rest shaft axis (π)
+const upperOffsetDeg = Math.abs(((bankUpperAng - Math.PI + 3 * Math.PI) % (2 * Math.PI)) - Math.PI) * RAD2DEG;
+const lowerOffsetDeg = Math.abs(((bankLowerAng - Math.PI + 3 * Math.PI) % (2 * Math.PI)) - Math.PI) * RAD2DEG;
+const bankSymmetric =
+  Math.abs(s.bankingPinUpper.x - s.bankingPinLower.x) <= 1e-10 &&
+  Math.abs((s.bankingPinUpper.y + s.bankingPinLower.y) / 2 - CALIBER_PIVOTS.pallet.y) <= 1e-10 &&
+  Math.abs(upperOffsetDeg - s.alphaPDeg) <= 1e-10 &&
+  Math.abs(lowerOffsetDeg - s.alphaPDeg) <= 1e-10;
+
+check(
+  'K13_PALLET_STONES_ROLLER_AND_BANKING_PINS',
+  Math.abs(entryR - 38.0) <= 1e-10 &&
+    Math.abs(exitR - 38.0) <= 1e-10 &&
+    Math.abs(spanDeg - 60.0) <= 1e-10 &&
+    localBackErr <= 1e-10 &&
+    k73.rollerAngleRad === k73.balanceAngleRad &&
+    bankSymmetric,
+  `entryR=${entryR.toFixed(6)} exitR=${exitR.toFixed(6)} span=${spanDeg.toFixed(6)}° localErr=${localBackErr.toExponential(2)} roller1to1=${k73.rollerAngleRad === k73.balanceAngleRad} bankSym=${bankSymmetric}`
+);
+
+// K14. Loupe cadence modes & continuous zero-discontinuity switching
+const modesOk =
+  Array.isArray(CADENCE_MODES) &&
+  CADENCE_MODES.length === 3 &&
+  CADENCE_MODES[0] === 0.25 &&
+  CADENCE_MODES[1] === 1 &&
+  CADENCE_MODES[2] === 10;
+const s0 = 1000;
+const sQuarter = advanceSimTime(s0, 100, 0.25);
+const sNormal = advanceSimTime(s0, 100, 1);
+const sFast = advanceSimTime(s0, 100, 10);
+const sNeg = advanceSimTime(s0, -50, 10);
+const sNaN = advanceSimTime(s0, Number.NaN, 1);
+const sInf = advanceSimTime(s0, Number.POSITIVE_INFINITY, 1);
+
+// Mid-beat switch from a common simMs causes zero angle discontinuity
+const midMs = 137.4;
+const beforeSwitch = evaluateCaliberState(midMs, w0);
+const afterSwitch = evaluateCaliberState(advanceSimTime(midMs, 0, 10), w0);
+const zeroJump =
+  afterSwitch.balanceAngleRad === beforeSwitch.balanceAngleRad &&
+  afterSwitch.palletAngleRad === beforeSwitch.palletAngleRad &&
+  afterSwitch.escapeAngleRad === beforeSwitch.escapeAngleRad;
+
+check(
+  'K14_LOUPE_CADENCE_MODES_CONTINUOUS',
+  modesOk &&
+    sQuarter === 1025 &&
+    sNormal === 1100 &&
+    sFast === 2000 &&
+    sNeg === 1000 &&
+    sNaN === 1000 &&
+    sInf === 1000 &&
+    zeroJump,
+  `modes=[${CADENCE_MODES.join(',')}] 0.25x=${sQuarter} 1x=${sNormal} 10x=${sFast} invalid=[${sNeg},${sNaN},${sInf}] zeroJump=${zeroJump}`
 );
 
 console.log(`\nCaliber Summary: ${passed}/${passed + failed} GREEN, ${failed} RED`);

@@ -1,5 +1,5 @@
 /**
- * VAKİTNAME Cal. 1440 — Parametric Horological Geometry & Kinematics Engine
+ * VAKİTNAME Cal. 1440 v5.0.0 — Parametric Horological Geometry & Kinematics Engine
  * Virtual caliber plate: 720 × 300 (exact 2.40:1 exhibition ratio).
  * Every gear center is derived parametrically from module × teeth pitch radii
  * so meshing errors stay <= 1e-10 px and the Crown Wheel sits tangent at y = 150.0.
@@ -8,6 +8,16 @@
 export const CALIBER_W = 720;
 export const CALIBER_H = 300;
 export const STEM_AXIS_Y = 150.0;
+
+export type CadenceMode = 0.25 | 1 | 10;
+export const CADENCE_MODES: readonly CadenceMode[] = [0.25, 1, 10];
+
+export function advanceSimTime(simMs: number, dtMs: number, cadence: CadenceMode): number {
+  const safeSim = Number.isFinite(simMs) ? Math.max(0, simMs) : 0;
+  if (!Number.isFinite(dtMs) || dtMs <= 0) return safeSim;
+  if (!Number.isFinite(cadence) || cadence <= 0) return safeSim;
+  return safeSim + dtMs * cadence;
+}
 
 export interface Pt {
   readonly x: number;
@@ -31,13 +41,19 @@ export interface WheelSpec {
   readonly direction: 1 | -1;
 }
 
+export interface MeshPhaseSpec {
+  readonly wheelPhase: number;
+  readonly pinionPhase: number;
+}
+
 export interface BridgeSpec {
-  readonly id: 'barrelBridge' | 'trainBridge' | 'palletBridge' | 'balanceCock';
+  readonly id: 'barrelBridge' | 'trainBridge' | 'escapeCock' | 'palletBridge' | 'balanceBridge';
   readonly label: string;
   readonly polygon: readonly Pt[];
   readonly pivots: readonly Pt[];
   readonly screws: readonly { readonly x: number; readonly y: number; readonly r: number; readonly angle: number }[];
   readonly jewels: readonly { readonly x: number; readonly y: number; readonly r: number }[];
+  readonly mainspringAperture?: { readonly x: number; readonly y: number; readonly r: number };
 }
 
 export interface WindingState {
@@ -52,9 +68,10 @@ export interface WindingState {
 export interface CaliberKinematics {
   readonly tSec: number;
   readonly beatIndex: number;
-  readonly beatProgressMs: number; // 0..200
+  readonly beatProgressMs: number; // 0..200 shifted beat window
   readonly phaseName: 'A_LIFT' | 'B_DROP' | 'C_SETTLE' | 'D_LOCK';
   readonly balanceAngleRad: number;
+  readonly rollerAngleRad: number; // strictly 1:1 with balanceAngleRad
   readonly hairspringScale: number;
   readonly palletAngleRad: number;
   readonly escapeAngleRad: number;
@@ -91,6 +108,18 @@ export function placeAtAngle(origin: Pt, dist: number, angleDeg: number): Pt {
 
 export function distPts(a: Pt, b: Pt): number {
   return Math.hypot(b.x - a.x, b.y - a.y);
+}
+
+function normalizeAngle(rad: number): number {
+  let a = (rad + Math.PI) % (2 * Math.PI);
+  if (a < 0) a += 2 * Math.PI;
+  return a - Math.PI;
+}
+
+function wrapMod(angle: number, period: number): number {
+  let r = angle % period;
+  if (r < 0) r += period;
+  return Math.min(r, period - r);
 }
 
 // ============================================================================
@@ -166,7 +195,7 @@ export const CALIBER_WHEELS: Record<WheelSpec['id'], WheelSpec> = {
     pitchR: RATCHET_PITCH_R,
     outerR: RATCHET_PITCH_R + 2.1 * 0.92,
     rootR: RATCHET_PITCH_R - 2.1 * 1.08,
-    spokes: 0,
+    spokes: 5, // 5-spoke skeletonized sunburst steel ratchet exposing blued mainspring coil beneath
     direction: -1
   },
   crown: {
@@ -247,11 +276,15 @@ export const CALIBER_WHEELS: Record<WheelSpec['id'], WheelSpec> = {
 };
 
 // ============================================================================
-// SWISS LEVER ESCAPEMENT SPEC (Exact Law-of-Sines Closure)
+// SWISS LEVER ESCAPEMENT SPEC (Exact Law-of-Sines Closure & Escape-Circle Stones)
 // ============================================================================
 
 const ALPHA_P_DEG = 5.5; // Pallet semi-angle (±5.5° = 11.0° total sweep)
 const BETA_LIFT_DEG = 26.0; // Balance roller lift semi-angle
+const BAL_AMP_DEG = 250.0; // Full free-sprung oscillation amplitude ±250°
+const BEAT_MS = 200; // 18,000 vph = 5 beats/s = 2.5 Hz full oscillation
+const HALF_LIFT_MS = (BEAT_MS / Math.PI) * Math.asin(BETA_LIFT_DEG / BAL_AMP_DEG); // ≈ 6.6328 ms
+
 const GAMMA_DEG = ALPHA_P_DEG + BETA_LIFT_DEG; // 31.5°
 const R_ARM = ESCAPE_OUTER_R * Math.tan(30 * DEG2RAD); // 21.9393...
 const HALF_TOOTH_PITCH_ARC = (Math.PI * ESCAPE_OUTER_R) / 15; // 7.9587...
@@ -265,9 +298,35 @@ const R_SAFETY = 10.67;
 const L_DART = 78.03;
 const DART_CLEARANCE = BALANCE_PALLET_DIST - (L_DART + R_SAFETY); // Exact 0.80 px!
 
+// Escape-to-pallet axis angle and exact 60° (2.5 tooth pitches) ruby stone locking corners on r = ESCAPE_OUTER_R
+const PHI_EP_DEG = Math.atan2(PALLET_CENTER.y - ESCAPE_CENTER.y, PALLET_CENTER.x - ESCAPE_CENTER.x) * RAD2DEG;
+const ENTRY_STONE_WORLD_REST: Pt = placeAtAngle(ESCAPE_CENTER, ESCAPE_OUTER_R, PHI_EP_DEG - 30.0);
+const EXIT_STONE_WORLD_REST: Pt = placeAtAngle(ESCAPE_CENTER, ESCAPE_OUTER_R, PHI_EP_DEG + 30.0);
+const ENTRY_STONE_LOCAL: Pt = {
+  x: ENTRY_STONE_WORLD_REST.x - PALLET_CENTER.x,
+  y: ENTRY_STONE_WORLD_REST.y - PALLET_CENTER.y
+};
+const EXIT_STONE_LOCAL: Pt = {
+  x: EXIT_STONE_WORLD_REST.x - PALLET_CENTER.x,
+  y: EXIT_STONE_WORLD_REST.y - PALLET_CENTER.y
+};
+
+// Symmetric banking pins bounding the ±5.5° pallet fork shaft travel along -X from PALLET_CENTER
+const BANKING_PIN_RADIUS_DIST = 54.0;
+const BANKING_PIN_UPPER: Pt = {
+  x: PALLET_CENTER.x - BANKING_PIN_RADIUS_DIST * Math.cos(ALPHA_P_DEG * DEG2RAD),
+  y: PALLET_CENTER.y - BANKING_PIN_RADIUS_DIST * Math.sin(ALPHA_P_DEG * DEG2RAD)
+};
+const BANKING_PIN_LOWER: Pt = {
+  x: PALLET_CENTER.x - BANKING_PIN_RADIUS_DIST * Math.cos(ALPHA_P_DEG * DEG2RAD),
+  y: PALLET_CENTER.y + BANKING_PIN_RADIUS_DIST * Math.sin(ALPHA_P_DEG * DEG2RAD)
+};
+
 export const ESCAPEMENT_SPEC = {
   alphaPDeg: ALPHA_P_DEG,
   betaLiftDeg: BETA_LIFT_DEG,
+  balAmpDeg: BAL_AMP_DEG,
+  halfLiftMs: HALF_LIFT_MS,
   gammaDeg: GAMMA_DEG,
   escapeOuterR: ESCAPE_OUTER_R,
   palletDist: PALLET_DIST,
@@ -285,126 +344,170 @@ export const ESCAPEMENT_SPEC = {
   dartClearance: DART_CLEARANCE,
   balanceR: 62.0,
   balanceWeightedR: 64.5,
-  beatMs: 200, // 18,000 vph = 5 beats/s = 2.5 Hz full oscillation
-  escapeStepDeg: 12.0 // 360 / (15 * 2) = 12.000° per beat
+  beatMs: BEAT_MS,
+  escapeStepDeg: 12.0, // 360 / (15 * 2) = 12.000° per beat
+  entryStoneWorldRest: ENTRY_STONE_WORLD_REST,
+  exitStoneWorldRest: EXIT_STONE_WORLD_REST,
+  entryStoneLocal: ENTRY_STONE_LOCAL,
+  exitStoneLocal: EXIT_STONE_LOCAL,
+  bankingPinUpper: BANKING_PIN_UPPER,
+  bankingPinLower: BANKING_PIN_LOWER,
+  safetyPassingHollowAngleRad: 0 // At balance = 0°, hollow faces +X directly toward the guard pin dart at BALANCE_CENTER.x + 11.47
 } as const;
 
 // ============================================================================
-// 4 AUTHENTIC SCULPTED BRIDGES — COVERING ALL 8 HOROLOGICAL PIVOTS
-// Slender haute-horlogerie finger contours so wheels, 15-club-tooth escape wheel,
-// ruby pallet stones, balance rim & Breguet hairspring remain vividly exposed!
+// 5 OPENWORK SWISS BRIDGES (Rolex Cal. 4161-inspired) — ALL 8/8 PIVOTS ENCLOSED
+// Leaves meshes, mainspring, 15 club teeth, pallet stones, banking pins, and
+// 1:1 double-roller / fork-horn engagement maximally unobstructed!
 // ============================================================================
 
 export const BRIDGES: Record<BridgeSpec['id'], BridgeSpec> = {
-  // 1. Barrel & Keyless Works Bridge (scalloped left contour exposes center wheel mesh!)
+  // 1. Barrel & Keyless Works Bridge with circular mainspring viewing aperture
   barrelBridge: {
     id: 'barrelBridge',
     label: 'Barrel & Keyless Bridge',
     polygon: [
-      { x: 514, y: 74 },
-      { x: 598, y: 66 },
-      { x: 678, y: 78 },
-      { x: 690, y: 122 },
-      { x: 682, y: 174 },
-      { x: 644, y: 196 },
-      { x: 596, y: 236 },
-      { x: 534, y: 232 },
-      { x: 510, y: 188 },
+      { x: 526, y: 92 },
+      { x: 562, y: 80 },
+      { x: 604, y: 74 },
+      { x: 668, y: 80 },
+      { x: 688, y: 116 },
+      { x: 680, y: 162 },
+      { x: 644, y: 192 },
+      { x: 598, y: 230 },
+      { x: 540, y: 228 },
+      { x: 516, y: 196 },
+      { x: 508, y: 164 },
       { x: 512, y: 124 }
     ],
     pivots: [BARREL_CENTER, CROWN_CENTER],
     screws: [
-      { x: 534, y: 92, r: 6.4, angle: 0.55 },
-      { x: 548, y: 218, r: 6.4, angle: -0.78 },
-      { x: 666, y: 98, r: 5.8, angle: 1.15 },
-      { x: 616, y: 186, r: 5.0, angle: 0.25 }
+      { x: 530, y: 102, r: 6.0, angle: 0.55 },
+      { x: 544, y: 214, r: 6.0, angle: -0.78 },
+      { x: 668, y: 100, r: 5.5, angle: 1.15 },
+      { x: 622, y: 184, r: 5.0, angle: 0.25 }
     ],
     jewels: [
       { x: BARREL_CENTER.x, y: BARREL_CENTER.y, r: 8.2 },
       { x: CROWN_CENTER.x, y: CROWN_CENTER.y, r: 6.6 }
-    ]
+    ],
+    mainspringAperture: { x: BARREL_CENTER.x, y: BARREL_CENTER.y, r: 44 }
   },
 
-  // 2. Slender S-Curved Finger Train Bridge (exposes golden rims of center, third, fourth & club-tooth escape wheel!)
+  // 2. Slender Open-Arc Train Bridge linking ONLY center, third, and fourth
   trainBridge: {
     id: 'trainBridge',
     label: 'Gear Train Bridge',
     polygon: [
-      { x: ESCAPE_CENTER.x - 12, y: ESCAPE_CENTER.y - 16 },
-      { x: ESCAPE_CENTER.x + 12, y: ESCAPE_CENTER.y - 18 },
-      { x: THIRD_CENTER.x - 12, y: THIRD_CENTER.y - 14 },
-      { x: THIRD_CENTER.x + 14, y: THIRD_CENTER.y - 12 },
-      { x: CENTER_CENTER.x - 4, y: CENTER_CENTER.y - 16 },
-      { x: CENTER_CENTER.x + 18, y: CENTER_CENTER.y - 8 },
-      { x: CENTER_CENTER.x + 18, y: CENTER_CENTER.y + 18 },
-      { x: CENTER_CENTER.x - 6, y: CENTER_CENTER.y + 20 },
-      { x: FOURTH_CENTER.x + 16, y: FOURTH_CENTER.y + 18 },
-      { x: FOURTH_CENTER.x - 14, y: FOURTH_CENTER.y + 16 },
-      { x: ESCAPE_CENTER.x + 10, y: ESCAPE_CENTER.y + 16 },
-      { x: ESCAPE_CENTER.x - 13, y: ESCAPE_CENTER.y + 12 }
+      { x: FOURTH_CENTER.x - 14, y: FOURTH_CENTER.y - 6 },
+      { x: FOURTH_CENTER.x - 4, y: FOURTH_CENTER.y - 16 },
+      { x: THIRD_CENTER.x - 14, y: THIRD_CENTER.y - 15 },
+      { x: THIRD_CENTER.x + 12, y: THIRD_CENTER.y - 15 },
+      { x: CENTER_CENTER.x - 4, y: CENTER_CENTER.y - 17 },
+      { x: CENTER_CENTER.x + 18, y: CENTER_CENTER.y - 10 },
+      { x: CENTER_CENTER.x + 18, y: CENTER_CENTER.y + 15 },
+      { x: CENTER_CENTER.x - 8, y: CENTER_CENTER.y + 17 },
+      { x: CENTER_CENTER.x - 16, y: CENTER_CENTER.y + 2 },
+      { x: THIRD_CENTER.x + 2, y: THIRD_CENTER.y + 11 },
+      { x: FOURTH_CENTER.x + 14, y: FOURTH_CENTER.y + 12 },
+      { x: FOURTH_CENTER.x - 8, y: FOURTH_CENTER.y + 15 }
     ],
-    pivots: [CENTER_CENTER, THIRD_CENTER, FOURTH_CENTER, ESCAPE_CENTER],
+    pivots: [CENTER_CENTER, THIRD_CENTER, FOURTH_CENTER],
     screws: [
-      { x: CENTER_CENTER.x + 10, y: CENTER_CENTER.y + 12, r: 5.0, angle: 0.92 },
-      { x: FOURTH_CENTER.x + 8, y: FOURTH_CENTER.y + 11, r: 4.5, angle: -0.45 },
-      { x: THIRD_CENTER.x + 6, y: THIRD_CENTER.y - 8, r: 4.5, angle: 1.55 }
+      { x: CENTER_CENTER.x + 10, y: CENTER_CENTER.y + 10, r: 4.8, angle: 0.92 },
+      { x: FOURTH_CENTER.x + 7, y: FOURTH_CENTER.y + 9, r: 4.2, angle: -0.45 },
+      { x: THIRD_CENTER.x + 5, y: THIRD_CENTER.y - 9, r: 4.2, angle: 1.55 }
     ],
     jewels: [
       { x: CENTER_CENTER.x, y: CENTER_CENTER.y, r: 6.8 },
       { x: THIRD_CENTER.x, y: THIRD_CENTER.y, r: 5.8 },
-      { x: FOURTH_CENTER.x, y: FOURTH_CENTER.y, r: 5.6 },
+      { x: FOURTH_CENTER.x, y: FOURTH_CENTER.y, r: 5.6 }
+    ]
+  },
+
+  // 3. Slim Tapered Top-Anchored Escape Wheel Cock — club teeth & pallet stones wide open
+  escapeCock: {
+    id: 'escapeCock',
+    label: 'Escape Wheel Cock',
+    polygon: [
+      { x: ESCAPE_CENTER.x - 18, y: 36 },
+      { x: ESCAPE_CENTER.x + 18, y: 36 },
+      { x: ESCAPE_CENTER.x + 16, y: 66 },
+      { x: ESCAPE_CENTER.x + 9, y: ESCAPE_CENTER.y - 8 },
+      { x: ESCAPE_CENTER.x + 10, y: ESCAPE_CENTER.y + 6 },
+      { x: ESCAPE_CENTER.x, y: ESCAPE_CENTER.y + 10 },
+      { x: ESCAPE_CENTER.x - 10, y: ESCAPE_CENTER.y + 6 },
+      { x: ESCAPE_CENTER.x - 9, y: ESCAPE_CENTER.y - 8 },
+      { x: ESCAPE_CENTER.x - 16, y: 66 }
+    ],
+    pivots: [ESCAPE_CENTER],
+    screws: [
+      { x: ESCAPE_CENTER.x - 9, y: 50, r: 4.2, angle: 0.42 },
+      { x: ESCAPE_CENTER.x + 9, y: 50, r: 4.2, angle: -0.88 }
+    ],
+    jewels: [
       { x: ESCAPE_CENTER.x, y: ESCAPE_CENTER.y, r: 5.2 }
     ]
   },
 
-  // 3. Minimal Hourglass Swiss Pallet Bridge (pont d'ancre) — keeps ruby entry/exit stones 100% open!
+  // 4. Minimal Hourglass Swiss Pallet Bridge (pont d'ancre)
   palletBridge: {
     id: 'palletBridge',
     label: 'Pallet Bridge',
     polygon: [
-      { x: PALLET_CENTER.x - 11, y: PALLET_CENTER.y - 26 },
-      { x: PALLET_CENTER.x + 11, y: PALLET_CENTER.y - 26 },
-      { x: PALLET_CENTER.x + 10, y: PALLET_CENTER.y + 26 },
-      { x: PALLET_CENTER.x - 10, y: PALLET_CENTER.y + 26 }
+      { x: PALLET_CENTER.x - 10, y: PALLET_CENTER.y - 25 },
+      { x: PALLET_CENTER.x + 10, y: PALLET_CENTER.y - 25 },
+      { x: PALLET_CENTER.x + 7.5, y: PALLET_CENTER.y - 7 },
+      { x: PALLET_CENTER.x + 8.5, y: PALLET_CENTER.y },
+      { x: PALLET_CENTER.x + 7.5, y: PALLET_CENTER.y + 7 },
+      { x: PALLET_CENTER.x + 10, y: PALLET_CENTER.y + 25 },
+      { x: PALLET_CENTER.x - 10, y: PALLET_CENTER.y + 25 },
+      { x: PALLET_CENTER.x - 7.5, y: PALLET_CENTER.y + 7 },
+      { x: PALLET_CENTER.x - 8.5, y: PALLET_CENTER.y },
+      { x: PALLET_CENTER.x - 7.5, y: PALLET_CENTER.y - 7 }
     ],
     pivots: [PALLET_CENTER],
     screws: [
-      { x: PALLET_CENTER.x + 1, y: PALLET_CENTER.y - 18, r: 3.8, angle: -0.6 },
-      { x: PALLET_CENTER.x - 1, y: PALLET_CENTER.y + 18, r: 3.8, angle: 0.85 }
+      { x: PALLET_CENTER.x + 0.5, y: PALLET_CENTER.y - 17, r: 3.6, angle: -0.6 },
+      { x: PALLET_CENTER.x - 0.5, y: PALLET_CENTER.y + 17, r: 3.6, angle: 0.85 }
     ],
     jewels: [
       { x: PALLET_CENTER.x, y: PALLET_CENTER.y, r: 4.8 }
     ]
   },
 
-  // 4. Sculpted Tapered Fleurisanne Balance Cock (base x=20..76 -> slender 24px neck reveals balance rim & hairspring!)
-  balanceCock: {
-    id: 'balanceCock',
-    label: 'Balance Cock',
+  // 5. Vertical Two-Footed Traversed Balance Bridge (Rolex Cal. 4161 free-sprung style)
+  // Slender 14 px waist leaves x > BALANCE_CENTER.x + 7.4 completely unobstructed!
+  balanceBridge: {
+    id: 'balanceBridge',
+    label: 'Balance Bridge',
     polygon: [
-      { x: 20, y: Math.max(58, BALANCE_CENTER.y - 54) },
-      { x: 64, y: Math.max(66, BALANCE_CENTER.y - 46) },
-      { x: BALANCE_CENTER.x - 14, y: BALANCE_CENTER.y - 15 },
-      { x: BALANCE_CENTER.x + 14, y: BALANCE_CENTER.y - 13 },
-      { x: BALANCE_CENTER.x + 20, y: BALANCE_CENTER.y },
-      { x: BALANCE_CENTER.x + 14, y: BALANCE_CENTER.y + 13 },
-      { x: BALANCE_CENTER.x - 14, y: BALANCE_CENTER.y + 15 },
-      { x: 64, y: Math.min(252, BALANCE_CENTER.y + 46) },
-      { x: 20, y: Math.min(260, BALANCE_CENTER.y + 54) }
+      { x: BALANCE_CENTER.x - 22, y: 28 },
+      { x: BALANCE_CENTER.x + 22, y: 28 },
+      { x: BALANCE_CENTER.x + 18, y: 58 },
+      { x: BALANCE_CENTER.x + 7.0, y: BALANCE_CENTER.y - 34 },
+      { x: BALANCE_CENTER.x + 7.0, y: BALANCE_CENTER.y + 34 },
+      { x: BALANCE_CENTER.x + 18, y: 238 },
+      { x: BALANCE_CENTER.x + 22, y: 268 },
+      { x: BALANCE_CENTER.x - 22, y: 268 },
+      { x: BALANCE_CENTER.x - 18, y: 238 },
+      { x: BALANCE_CENTER.x - 7.0, y: BALANCE_CENTER.y + 34 },
+      { x: BALANCE_CENTER.x - 7.0, y: BALANCE_CENTER.y - 34 },
+      { x: BALANCE_CENTER.x - 18, y: 58 }
     ],
     pivots: [BALANCE_CENTER],
     screws: [
-      { x: 38, y: Math.max(76, BALANCE_CENTER.y - 34), r: 6.4, angle: 0.38 },
-      { x: 38, y: Math.min(242, BALANCE_CENTER.y + 34), r: 6.4, angle: -1.12 },
-      { x: 76, y: BALANCE_CENTER.y, r: 4.2, angle: 0.65 }
+      { x: BALANCE_CENTER.x - 11, y: 42, r: 5.2, angle: 0.38 },
+      { x: BALANCE_CENTER.x + 11, y: 42, r: 5.2, angle: -0.92 },
+      { x: BALANCE_CENTER.x - 11, y: 254, r: 5.2, angle: -1.12 },
+      { x: BALANCE_CENTER.x + 11, y: 254, r: 5.2, angle: 0.65 }
     ],
     jewels: [
-      { x: BALANCE_CENTER.x, y: BALANCE_CENTER.y, r: 8.2 }
+      { x: BALANCE_CENTER.x, y: BALANCE_CENTER.y, r: 6.2 }
     ]
   }
 };
 
-// Re-verify train bridge polygon actually encloses all 4 pivots with margin (in case of future tweaks)
 export function isPointInPolygon(pt: Pt, poly: readonly Pt[]): boolean {
   let inside = false;
   for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
@@ -419,19 +522,53 @@ export function isPointInPolygon(pt: Pt, poly: readonly Pt[]): boolean {
 }
 
 /**
- * Computes static tooth mesh phase offsets so every mating gear tooth drops
- * cleanly into its partner's tooth space at angle = 0.
+ * Analytical contact-angle tooth-into-valley mesh phases (split wheel & pinion phases).
+ * For every mating pair (driver -> driven) with contact angle θ = atan2(c_j.y - c_i.y, c_j.x - c_i.x):
+ *   driver.wheelPhase = θ                               (tooth 0 tip points straight at contact point)
+ *   driven.targetPhase = normalize(θ + π - π / Z_mesh)  (tooth valley center faces straight back at θ + π)
  */
-export function computeMeshPhases(): Record<WheelSpec['id'], number> {
-  const halfSpace = (teeth: number) => Math.PI / teeth;
+export function computeMeshPhases(): Record<WheelSpec['id'], MeshPhaseSpec> {
+  const w = CALIBER_WHEELS;
+  const contactAngle = (a: WheelSpec, b: WheelSpec): number =>
+    Math.atan2(b.center.y - a.center.y, b.center.x - a.center.x);
+  const valleyPhase = (theta: number, teeth: number): number =>
+    normalizeAngle(theta + Math.PI - Math.PI / teeth);
+
+  const thetaBC = contactAngle(w.barrel, w.center);
+  const thetaCT = contactAngle(w.center, w.third);
+  const thetaTF = contactAngle(w.third, w.fourth);
+  const thetaFE = contactAngle(w.fourth, w.escape);
+  const thetaCR = contactAngle(w.crown, w.ratchet);
+
   return {
-    barrel: 0,
-    ratchet: 0.14,
-    crown: halfSpace(CALIBER_WHEELS.crown.teeth) - (CALIBER_WHEELS.ratchet.teeth / CALIBER_WHEELS.crown.teeth) * 0.14,
-    center: halfSpace(CALIBER_WHEELS.center.teeth),
-    third: halfSpace(CALIBER_WHEELS.third.teeth) + 0.08,
-    fourth: halfSpace(CALIBER_WHEELS.fourth.teeth) - 0.06,
-    escape: halfSpace(CALIBER_WHEELS.escape.teeth) * 0.45
+    barrel: {
+      wheelPhase: thetaBC,
+      pinionPhase: 0
+    },
+    center: {
+      wheelPhase: thetaCT,
+      pinionPhase: valleyPhase(thetaBC, w.center.pinionTeeth!)
+    },
+    third: {
+      wheelPhase: thetaTF,
+      pinionPhase: valleyPhase(thetaCT, w.third.pinionTeeth!)
+    },
+    fourth: {
+      wheelPhase: thetaFE,
+      pinionPhase: valleyPhase(thetaTF, w.fourth.pinionTeeth!)
+    },
+    escape: {
+      wheelPhase: normalizeAngle(PHI_EP_DEG * DEG2RAD),
+      pinionPhase: valleyPhase(thetaFE, w.escape.pinionTeeth!)
+    },
+    crown: {
+      wheelPhase: thetaCR,
+      pinionPhase: 0
+    },
+    ratchet: {
+      wheelPhase: valleyPhase(thetaCR, w.ratchet.teeth),
+      pinionPhase: 0
+    }
   };
 }
 
@@ -470,7 +607,7 @@ export function applyCrownWind(state: WindingState, deltaCrownRad: number, nowMs
 }
 
 // ============================================================================
-// 4-PHASE 18,000 VPH (200ms BEAT) KINEMATICS EVALUATOR
+// 4-PHASE 18,000 VPH (200ms BEAT) KINEMATICS — 0° ZERO-CROSSING SYNC
 // ============================================================================
 
 const FOURTH_OVER_ESCAPE = -1 / 10;
@@ -484,64 +621,75 @@ function smoothstep(t: number): number {
 }
 
 /**
- * Evaluates exact positions of every wheel, pallet fork, ruby spark, and balance oscillation
- * at a given millisecond timestamp.
- * Each 200 ms half-oscillation (beat) consists of:
- *   Phase A (0..46 ms):  Lift & recoil (-1.0° -> +10.2° net advance)
- *   Phase B (46..54 ms): Drop (+1.8° snap to exact +12.000° + rubySpark = 1.0)
- *   Phase C (54..64 ms): 0.25° micro-settle onto dead locking face
- *   Phase D (64..200 ms): Dead lock (ZERO gear velocity!)
+ * Evaluates exact positions of every wheel, pallet fork, 1:1 double roller, ruby spark,
+ * and balance oscillation at a given millisecond timestamp.
+ *
+ * Balance crosses 0° at peak angular velocity at t = 0, 200, 400, ... ms:
+ *   balanceAngleRad = sin(t * π / 200) * 250°
+ *
+ * Shifted beat coordinate (bp = (t + halfLiftMs) mod 200):
+ *   A_LIFT   (0 .. 2*halfLiftMs):      |balance| <= 26° — recoil -0.5° then smoothstep to +10.2°
+ *   B_DROP   (2*halfLiftMs .. +8ms):   snap 10.2° -> 12.000°, rubySpark 1.0 -> 0.65
+ *   C_SETTLE (+8ms .. +18ms):          0.25° elastic cushion onto dead-lock face
+ *   D_LOCK   (+18ms .. 200ms):         exact 12.000°, ZERO escape velocity (covers ±250° reversals!)
  */
 export function evaluateCaliberState(nowMs: number, windingState: WindingState): CaliberKinematics {
   const beatMs = ESCAPEMENT_SPEC.beatMs;
   const safeNow = Math.max(0, nowMs);
-  const beatIndex = Math.floor(safeNow / beatMs);
-  const bp = safeNow - beatIndex * beatMs; // 0..200 ms
+  const halfLiftMs = ESCAPEMENT_SPEC.halfLiftMs;
+  const liftEndMs = 2 * halfLiftMs;
+  const dropEndMs = liftEndMs + 8;
+  const settleEndMs = liftEndMs + 18;
+
+  // Balance wheel sinusoidal oscillation at 2.5 Hz (18,000 vph), peak amplitude ±250°
+  const balAmpRad = BAL_AMP_DEG * DEG2RAD;
+  const omega = Math.PI / beatMs; // 2.5 Hz full cycle = 400 ms
+  const balSin = Math.sin(safeNow * omega);
+  const balanceAngleRad = balSin * balAmpRad;
+  const hairspringScale = 1 + balSin * 0.052;
+
+  // Shifted beat coordinate centered on every 0° zero crossing
+  const shiftedMs = safeNow + halfLiftMs;
+  const beatIndex = Math.floor(shiftedMs / beatMs);
+  const bp = shiftedMs - beatIndex * beatMs; // [0, 200)
   const parity = beatIndex % 2 === 0 ? 1 : -1;
 
-  // Balance wheel sinusoidal oscillation at 2.5 Hz (18,000 vph)
-  // Peak amplitude ±250° (±4.363 rad)
-  const balAmpRad = 225 * DEG2RAD;
-  const omega = (Math.PI * 2) / (beatMs * 2); // 2.5 Hz
-  const balanceAngleRad = Math.sin(safeNow * omega - Math.PI / 2) * balAmpRad;
-  const hairspringScale = 1 + Math.sin(safeNow * omega - Math.PI / 2) * 0.052;
-
   let stepDeg = 12.0;
-  let palletDeg = parity * ALPHA_P_DEG;
+  let palletDeg = -parity * ALPHA_P_DEG;
   let phaseName: CaliberKinematics['phaseName'] = 'D_LOCK';
   let rubySpark = 0;
 
-  if (bp < 46) {
-    // Phase A: Lift / Recoil (-1.0° recoil at impulse entry, climbing to +10.2°)
+  if (bp < liftEndMs) {
+    // Phase A: Lift / Unlocking centered on balance = 0° (opposite sign coupling between balance & pallet!)
     phaseName = 'A_LIFT';
-    const u = bp / 46;
-    if (u < 0.16) {
-      stepDeg = -1.0 * Math.sin((u / 0.16) * (Math.PI / 2));
+    const u = bp / liftEndMs;
+    if (u < 0.2) {
+      stepDeg = -0.5 * Math.sin((u / 0.2) * (Math.PI / 2));
     } else {
-      const v = (u - 0.16) / 0.84;
-      stepDeg = -1.0 + 11.2 * smoothstep(v);
+      const v = (u - 0.2) / 0.8;
+      stepDeg = -0.5 + 10.7 * smoothstep(v);
     }
-    palletDeg = -parity * ALPHA_P_DEG + parity * (2 * ALPHA_P_DEG) * smoothstep(u);
+    palletDeg = parity * ALPHA_P_DEG * (1 - 2 * u);
     rubySpark = Math.sin(u * Math.PI) * 0.45;
-  } else if (bp < 54) {
-    // Phase B: Drop (+1.8° snap to exact +12.000° + bright ruby impulse spark)
+  } else if (bp < dropEndMs) {
+    // Phase B: Drop (10.2° -> exact 12.000° + bright ruby impulse spark)
     phaseName = 'B_DROP';
-    const u = (bp - 46) / 8;
+    const u = (bp - liftEndMs) / 8;
     stepDeg = 10.2 + 1.8 * smoothstep(u);
-    palletDeg = parity * ALPHA_P_DEG;
+    palletDeg = -parity * ALPHA_P_DEG;
     rubySpark = 1.0 - 0.35 * u;
-  } else if (bp < 64) {
+  } else if (bp < settleEndMs) {
     // Phase C: Settle (0.25° elastic cushion onto dead-lock face)
     phaseName = 'C_SETTLE';
-    const u = (bp - 54) / 10;
+    const u = (bp - dropEndMs) / 10;
     stepDeg = 12.0 + 0.25 * Math.sin(u * Math.PI);
-    palletDeg = parity * ALPHA_P_DEG;
+    palletDeg = -parity * ALPHA_P_DEG;
     rubySpark = 0.28 * (1 - u);
   } else {
-    // Phase D: Dead lock — exact +12.000°, zero velocity!
+    // Phase D: Dead lock — exact 12.000°, ZERO escape velocity!
     phaseName = 'D_LOCK';
     stepDeg = 12.0;
-    palletDeg = parity * ALPHA_P_DEG;
+    palletDeg = -parity * ALPHA_P_DEG;
     rubySpark = 0;
   }
 
@@ -563,6 +711,7 @@ export function evaluateCaliberState(nowMs: number, windingState: WindingState):
     beatProgressMs: bp,
     phaseName,
     balanceAngleRad,
+    rollerAngleRad: balanceAngleRad,
     hairspringScale,
     palletAngleRad: palletDeg * DEG2RAD,
     escapeAngleRad,
@@ -590,10 +739,14 @@ export function evaluateCaliberState(nowMs: number, windingState: WindingState):
 export function verifyCaliberGeometry(): {
   ok: boolean;
   meshErrors: Record<string, number>;
+  meshPhaseErrors: Record<string, number>;
   crownBottomTangentY: number;
   pivotContainment: Record<string, boolean>;
   dartClearance: number;
   stoneArcLessThanHalfPitch: boolean;
+  entryStoneR: number;
+  exitStoneR: number;
+  stoneSpanDeg: number;
 } {
   const w = CALIBER_WHEELS;
   const meshErrors: Record<string, number> = {
@@ -606,6 +759,22 @@ export function verifyCaliberGeometry(): {
     'pallet-balance': Math.abs(distPts(PALLET_CENTER, BALANCE_CENTER) - 89.5)
   };
 
+  const phases = computeMeshPhases();
+  const pairErr = (drv: WheelSpec, dvn: WheelSpec, zDvn: number, usePinion: boolean): number => {
+    const theta = Math.atan2(dvn.center.y - drv.center.y, dvn.center.x - drv.center.x);
+    const drvErr = wrapMod(phases[drv.id].wheelPhase - theta, (2 * Math.PI) / drv.teeth);
+    const dvnPhase = usePinion ? phases[dvn.id].pinionPhase : phases[dvn.id].wheelPhase;
+    const dvnErr = wrapMod(dvnPhase - (theta + Math.PI) - Math.PI / zDvn, (2 * Math.PI) / zDvn);
+    return Math.max(drvErr, dvnErr);
+  };
+  const meshPhaseErrors: Record<string, number> = {
+    'barrel->centerPinion': pairErr(w.barrel, w.center, w.center.pinionTeeth!, true),
+    'center->thirdPinion': pairErr(w.center, w.third, w.third.pinionTeeth!, true),
+    'third->fourthPinion': pairErr(w.third, w.fourth, w.fourth.pinionTeeth!, true),
+    'fourth->escapePinion': pairErr(w.fourth, w.escape, w.escape.pinionTeeth!, true),
+    'crown->ratchet': pairErr(w.crown, w.ratchet, w.ratchet.teeth, false)
+  };
+
   const crownBottomTangentY = w.crown.center.y + w.crown.pitchR;
   const pivotContainment: Record<string, boolean> = {
     barrelInBarrelBridge: isPointInPolygon(BARREL_CENTER, BRIDGES.barrelBridge.polygon),
@@ -613,23 +782,39 @@ export function verifyCaliberGeometry(): {
     centerInTrainBridge: isPointInPolygon(CENTER_CENTER, BRIDGES.trainBridge.polygon),
     thirdInTrainBridge: isPointInPolygon(THIRD_CENTER, BRIDGES.trainBridge.polygon),
     fourthInTrainBridge: isPointInPolygon(FOURTH_CENTER, BRIDGES.trainBridge.polygon),
-    escapeInTrainBridge: isPointInPolygon(ESCAPE_CENTER, BRIDGES.trainBridge.polygon),
+    escapeInEscapeCock: isPointInPolygon(ESCAPE_CENTER, BRIDGES.escapeCock.polygon),
     palletInPalletBridge: isPointInPolygon(PALLET_CENTER, BRIDGES.palletBridge.polygon),
-    balanceInBalanceCock: isPointInPolygon(BALANCE_CENTER, BRIDGES.balanceCock.polygon)
+    balanceInBalanceBridge: isPointInPolygon(BALANCE_CENTER, BRIDGES.balanceBridge.polygon)
   };
 
+  const entryStoneR = distPts(ESCAPE_CENTER, ESCAPEMENT_SPEC.entryStoneWorldRest);
+  const exitStoneR = distPts(ESCAPE_CENTER, ESCAPEMENT_SPEC.exitStoneWorldRest);
+  const aEntry = Math.atan2(ESCAPEMENT_SPEC.entryStoneWorldRest.y - ESCAPE_CENTER.y, ESCAPEMENT_SPEC.entryStoneWorldRest.x - ESCAPE_CENTER.x);
+  const aExit = Math.atan2(ESCAPEMENT_SPEC.exitStoneWorldRest.y - ESCAPE_CENTER.y, ESCAPEMENT_SPEC.exitStoneWorldRest.x - ESCAPE_CENTER.x);
+  let stoneSpanDeg = Math.abs(aExit - aEntry) * RAD2DEG;
+  if (stoneSpanDeg > 180) stoneSpanDeg = 360 - stoneSpanDeg;
+
   const maxMeshErr = Math.max(...Object.values(meshErrors));
+  const maxPhaseErr = Math.max(...Object.values(meshPhaseErrors));
   const allInside = Object.values(pivotContainment).every(Boolean);
   const tangentOk = Math.abs(crownBottomTangentY - 150.0) <= 1e-10;
   const dartOk = Math.abs(ESCAPEMENT_SPEC.dartClearance - 0.8) <= 1e-10;
   const stoneArcLessThanHalfPitch = ESCAPEMENT_SPEC.stoneSweepArc < ESCAPEMENT_SPEC.halfToothPitchArc;
+  const stonesOk =
+    Math.abs(entryStoneR - ESCAPEMENT_SPEC.escapeOuterR) <= 1e-10 &&
+    Math.abs(exitStoneR - ESCAPEMENT_SPEC.escapeOuterR) <= 1e-10 &&
+    Math.abs(stoneSpanDeg - 60.0) <= 1e-10;
 
   return {
-    ok: maxMeshErr <= 1e-10 && allInside && tangentOk && dartOk && stoneArcLessThanHalfPitch,
+    ok: maxMeshErr <= 1e-10 && maxPhaseErr <= 1e-10 && allInside && tangentOk && dartOk && stoneArcLessThanHalfPitch && stonesOk,
     meshErrors,
+    meshPhaseErrors,
     crownBottomTangentY,
     pivotContainment,
     dartClearance: ESCAPEMENT_SPEC.dartClearance,
-    stoneArcLessThanHalfPitch
+    stoneArcLessThanHalfPitch,
+    entryStoneR,
+    exitStoneR,
+    stoneSpanDeg
   };
 }

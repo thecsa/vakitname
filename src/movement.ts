@@ -1019,7 +1019,7 @@ export class ExhibitionMovementCanvas {
     this.drawSpokedWheel(
       ctx,
       CALIBER_WHEELS.ratchet,
-      kin.ratchetAngleRad + this.meshPhases.ratchet,
+      kin.ratchetAngleRad + this.meshPhases.ratchet.wheelPhase,
       pal,
       { steel: true, sunburst: true }
     );
@@ -1028,7 +1028,7 @@ export class ExhibitionMovementCanvas {
     this.drawSpokedWheel(
       ctx,
       CALIBER_WHEELS.crown,
-      kin.crownAngleRad + this.meshPhases.crown,
+      kin.crownAngleRad + this.meshPhases.crown.wheelPhase,
       pal,
       { steel: true, sunburst: true }
     );
@@ -1114,18 +1114,18 @@ export class ExhibitionMovementCanvas {
     this.drawBarrelDrum(
       ctx,
       CALIBER_WHEELS.barrel,
-      kin.barrelAngleRad + this.meshPhases.barrel,
+      kin.barrelAngleRad + this.meshPhases.barrel.wheelPhase,
       this.winding.reserveRatio,
       pal
     );
-    this.drawSpokedWheel(ctx, CALIBER_WHEELS.center, kin.centerAngleRad + this.meshPhases.center, pal);
+    this.drawSpokedWheel(ctx, CALIBER_WHEELS.center, kin.centerAngleRad + this.meshPhases.center.wheelPhase, pal);
 
     // L2: Third Wheel
-    this.drawSpokedWheel(ctx, CALIBER_WHEELS.third, kin.thirdAngleRad + this.meshPhases.third, pal);
+    this.drawSpokedWheel(ctx, CALIBER_WHEELS.third, kin.thirdAngleRad + this.meshPhases.third.wheelPhase, pal);
 
     // L3: Fourth Wheel + 15-Club-Tooth Escape Wheel
-    this.drawSpokedWheel(ctx, CALIBER_WHEELS.fourth, kin.fourthAngleRad + this.meshPhases.fourth, pal);
-    this.drawClubEscapeWheel(ctx, CALIBER_WHEELS.escape, kin.escapeAngleRad + this.meshPhases.escape, pal);
+    this.drawSpokedWheel(ctx, CALIBER_WHEELS.fourth, kin.fourthAngleRad + this.meshPhases.fourth.wheelPhase, pal);
+    this.drawClubEscapeWheel(ctx, CALIBER_WHEELS.escape, kin.escapeAngleRad + this.meshPhases.escape.wheelPhase, pal);
 
     // L4: Swiss Lever Pallet Fork + Balance Wheel & Breguet Hairspring
     this.drawSwissLeverPalletFork(ctx, kin, pal);
@@ -1147,9 +1147,9 @@ export class ExhibitionMovementCanvas {
       spark: kin.rubySpark,
       slender: true
     });
-    this.drawBridge(ctx, BRIDGES.balanceCock.polygon, pal, {
-      jewels: BRIDGES.balanceCock.jewels,
-      screws: BRIDGES.balanceCock.screws,
+    this.drawBridge(ctx, BRIDGES.balanceBridge.polygon, pal, {
+      jewels: BRIDGES.balanceBridge.jewels,
+      screws: BRIDGES.balanceBridge.screws,
       fleurisanne: true,
       swanNeck: CALIBER_PIVOTS.balance,
       spark: isNight ? 0.14 : 0

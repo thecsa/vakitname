@@ -357,10 +357,31 @@ const lowerOffsetDeg = Math.abs(((bankLowerAng - Math.PI + 3 * Math.PI) % (2 * M
 const bankSymmetric =
   Math.abs(s.bankingPinUpper.x - s.bankingPinLower.x) <= 1e-10 &&
   Math.abs((s.bankingPinUpper.y + s.bankingPinLower.y) / 2 - CALIBER_PIVOTS.pallet.y) <= 1e-10 &&
-  Math.abs(upperOffsetDeg - s.alphaPDeg) <= 1e-10 &&
-  Math.abs(lowerOffsetDeg - s.alphaPDeg) <= 1e-10;
+  Math.abs(upperOffsetDeg - s.bankingPinOffsetDeg) <= 1e-10 &&
+  Math.abs(lowerOffsetDeg - s.bankingPinOffsetDeg) <= 1e-10;
 
-// Both entry & exit ruby stones stay strictly outside palletBridge polygon across -5.5°, 0°, +5.5°
+// Exact banking pin contact at ±5.5°: pin center lies at perpendicular distance (forkShaftHalfW + bankingPinRadius)
+const rotLocal = (wx, wy, deg) => {
+  const dx = wx - CALIBER_PIVOTS.pallet.x;
+  const dy = wy - CALIBER_PIVOTS.pallet.y;
+  const rad = deg * DEG2RAD;
+  return {
+    x: dx * Math.cos(rad) - dy * Math.sin(rad),
+    y: dx * Math.sin(rad) + dy * Math.cos(rad)
+  };
+};
+const upperInForkAtPlus = rotLocal(s.bankingPinUpper.x, s.bankingPinUpper.y, -s.alphaPDeg);
+const lowerInForkAtMinus = rotLocal(s.bankingPinLower.x, s.bankingPinLower.y, s.alphaPDeg);
+const kissErr = Math.max(
+  Math.abs(Math.abs(upperInForkAtPlus.y) - (s.forkShaftHalfW + s.bankingPinRadius)),
+  Math.abs(Math.abs(lowerInForkAtMinus.y) - (s.forkShaftHalfW + s.bankingPinRadius))
+);
+const pinsClearOfRimAndBridge =
+  s.bankingPinUpper.x - s.bankingPinRadius > CALIBER_PIVOTS.balance.x + s.balanceR + 2.6 &&
+  !isPointInPolygon(s.bankingPinUpper, BRIDGES.palletBridge.polygon) &&
+  !isPointInPolygon(s.bankingPinLower, BRIDGES.palletBridge.polygon);
+
+// Helper to rotate a pallet-local stone point by deg (matching Canvas rotate())
 const rotStone = (local, deg) => {
   const rad = deg * DEG2RAD;
   return {
@@ -368,6 +389,27 @@ const rotStone = (local, deg) => {
     y: CALIBER_PIVOTS.pallet.y + local.x * Math.sin(rad) + local.y * Math.cos(rad)
   };
 };
+
+// In D_LOCK, active locked ruby stone (entry on beat 0, exit on beat 1) rests within 0.25° of a club tooth tip
+const lockToothErr = (() => {
+  const escPhaseDeg = phases.escape.wheelPhase * RAD2DEG;
+  const checkBeat = (ms, isEntry) => {
+    const k = evaluateCaliberState(ms, w0);
+    const st = rotStone(isEntry ? s.entryStoneLocal : s.exitStoneLocal, k.palletAngleRad * RAD2DEG);
+    const stAng = Math.atan2(st.y - CALIBER_PIVOTS.escape.y, st.x - CALIBER_PIVOTS.escape.x) * RAD2DEG;
+    const escDeg = k.escapeAngleRad * RAD2DEG;
+    let best = 999;
+    for (let i = 0; i < 15; i++) {
+      const ta = i * 24 + escDeg + escPhaseDeg;
+      const d = Math.abs((((ta - stAng + 540) % 360) - 180));
+      if (d < best) best = d;
+    }
+    return best;
+  };
+  return Math.max(checkBeat(50, true), checkBeat(250, false));
+})();
+
+// Both entry & exit ruby stones stay strictly outside palletBridge polygon across -5.5°, 0°, +5.5°
 const stonesClearOfPalletBridge = [-s.alphaPDeg, 0, s.alphaPDeg].every(
   (deg) =>
     !isPointInPolygon(rotStone(s.entryStoneLocal, deg), BRIDGES.palletBridge.polygon) &&
@@ -382,8 +424,11 @@ check(
     localBackErr <= 1e-10 &&
     k73.rollerAngleRad === k73.balanceAngleRad &&
     bankSymmetric &&
+    kissErr <= 1e-10 &&
+    pinsClearOfRimAndBridge &&
+    lockToothErr <= 0.25 &&
     stonesClearOfPalletBridge,
-  `entryR=${entryR.toFixed(6)} exitR=${exitR.toFixed(6)} span=${spanDeg.toFixed(6)}° localErr=${localBackErr.toExponential(2)} roller1to1=${k73.rollerAngleRad === k73.balanceAngleRad} bankSym=${bankSymmetric} clearOfBridge=${stonesClearOfPalletBridge}`
+  `entryR=${entryR.toFixed(6)} exitR=${exitR.toFixed(6)} span=${spanDeg.toFixed(6)}° localErr=${localBackErr.toExponential(2)} roller1to1=${k73.rollerAngleRad === k73.balanceAngleRad} bankSym=${bankSymmetric} kissErr=${kissErr.toExponential(2)} pinsClear=${pinsClearOfRimAndBridge} lockToothErr=${lockToothErr.toFixed(3)}° clearOfBridge=${stonesClearOfPalletBridge}`
 );
 
 // K14. Loupe cadence modes & continuous zero-discontinuity switching

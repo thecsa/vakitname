@@ -365,31 +365,32 @@ export class ExhibitionMovementCanvas {
    * Fixed polished steel banking pins bounding the ±5.5° pallet fork shaft travel.
    */
   private drawBankingPin(ctx: CanvasRenderingContext2D, pt: Pt, pal: Palette): void {
+    const pinR = ESCAPEMENT_SPEC.bankingPinRadius;
     ctx.save();
     ctx.translate(pt.x, pt.y);
 
     // Base recessed shadow
     ctx.beginPath();
-    ctx.arc(0.9, 1.3, 2.7, 0, Math.PI * 2);
-    ctx.fillStyle = 'rgba(0, 0, 0, 0.52)';
+    ctx.arc(0.8, 1.2, pinR + 0.75, 0, Math.PI * 2);
+    ctx.fillStyle = 'rgba(0, 0, 0, 0.56)';
     ctx.fill();
 
-    // Brass seating collar
+    // Slim brass seating collar
     ctx.beginPath();
-    ctx.arc(0, 0, 2.5, 0, Math.PI * 2);
+    ctx.arc(0, 0, pinR + 0.5, 0, Math.PI * 2);
     ctx.fillStyle = pal.brassMid;
     ctx.fill();
     ctx.strokeStyle = pal.brassLo;
     ctx.lineWidth = 0.45;
     ctx.stroke();
 
-    // Chamfered vertical steel pin
-    const pg = ctx.createRadialGradient(-0.6, -0.6, 0.2, 0, 0, 1.85);
+    // Chamfered vertical steel pin matching exact contact radius (1.8 px)
+    const pg = ctx.createRadialGradient(-0.55, -0.55, 0.2, 0, 0, pinR);
     pg.addColorStop(0, '#ffffff');
     pg.addColorStop(0.42, pal.steelHi);
     pg.addColorStop(1, pal.steelLo);
     ctx.beginPath();
-    ctx.arc(0, 0, 1.85, 0, Math.PI * 2);
+    ctx.arc(0, 0, pinR, 0, Math.PI * 2);
     ctx.fillStyle = pg;
     ctx.fill();
 
@@ -559,12 +560,12 @@ export class ExhibitionMovementCanvas {
     ctx.translate(spec.center.x, spec.center.y);
     ctx.rotate(pinionAngleRad);
 
-    // Subtle elevation shadow beneath pinion leaves
+    // Crisp contact shadow beneath pinion leaves for unmistakable Z-plane separation
     ctx.save();
-    ctx.translate(0.9, 1.3);
+    ctx.translate(1.2, 1.8);
     ctx.beginPath();
-    ctx.arc(0, 0, pOuterR * 0.94, 0, Math.PI * 2);
-    ctx.fillStyle = 'rgba(0, 0, 0, 0.42)';
+    ctx.arc(0, 0, pOuterR * 0.98, 0, Math.PI * 2);
+    ctx.fillStyle = 'rgba(0, 0, 0, 0.54)';
     ctx.fill();
     ctx.restore();
 
@@ -622,7 +623,7 @@ export class ExhibitionMovementCanvas {
     spec: WheelSpec,
     angleRad: number,
     pal: Palette,
-    options?: { steel?: boolean; sunburst?: boolean; slenderSpokes?: boolean }
+    options?: { steel?: boolean; sunburst?: boolean; slenderSpokes?: boolean; strongShadow?: boolean }
   ): void {
     ctx.save();
     ctx.translate(spec.center.x, spec.center.y);
@@ -631,33 +632,12 @@ export class ExhibitionMovementCanvas {
     const { teeth, outerR, rootR, spokes } = spec;
     const innerRim = rootR * (options?.slenderSpokes ? 0.87 : 0.85);
     const hubR = Math.max(10.5, rootR * (options?.steel ? 0.25 : 0.22));
+    const spokeHalfOuter = options?.slenderSpokes ? 0.068 : 0.105;
+    const spokeHalfInner = options?.slenderSpokes ? 0.135 : 0.165;
 
-    // Soft cast shadow onto lower plane
-    ctx.save();
-    ctx.translate(1.8, 2.7);
-    this.traceSymmetricGearPath(ctx, teeth, outerR * 0.99, rootR * 0.99);
-    if (spokes > 0) {
+    const traceSpokeCutouts = () => {
+      if (spokes <= 0) return;
       const gap = (Math.PI * 2) / spokes;
-      const spokePad = options?.slenderSpokes ? 0.085 : 0.14;
-      for (let s = 0; s < spokes; s++) {
-        const s0 = s * gap + spokePad;
-        const s1 = (s + 1) * gap - spokePad;
-        ctx.moveTo(Math.cos(s0) * innerRim, Math.sin(s0) * innerRim);
-        ctx.arc(0, 0, innerRim, s0, s1, false);
-        ctx.arc(0, 0, hubR, s1, s0, true);
-        ctx.closePath();
-      }
-    }
-    ctx.fillStyle = 'rgba(0, 0, 0, 0.34)';
-    ctx.fill('evenodd');
-    ctx.restore();
-
-    // Main toothed rim + tapered spoked cutouts (tooth 0 tip strictly at angle 0!)
-    this.traceSymmetricGearPath(ctx, teeth, outerR, rootR);
-    if (spokes > 0) {
-      const gap = (Math.PI * 2) / spokes;
-      const spokeHalfOuter = options?.slenderSpokes ? 0.068 : 0.105;
-      const spokeHalfInner = options?.slenderSpokes ? 0.135 : 0.165;
       for (let s = 0; s < spokes; s++) {
         const s0Out = s * gap + spokeHalfOuter;
         const s1Out = (s + 1) * gap - spokeHalfOuter;
@@ -669,7 +649,28 @@ export class ExhibitionMovementCanvas {
         ctx.arc(0, 0, hubR, s1In, s0In, true);
         ctx.closePath();
       }
+    };
+
+    // Crisp cast contact shadow onto lower plane (stronger for barrel over center wheel!)
+    ctx.save();
+    if (options?.strongShadow) {
+      ctx.translate(2.8, 3.8);
+      this.traceSymmetricGearPath(ctx, teeth, outerR * 1.015, rootR * 1.005);
+      traceSpokeCutouts();
+      ctx.fillStyle = 'rgba(0, 0, 0, 0.56)';
+      ctx.fill('evenodd');
+    } else {
+      ctx.translate(1.8, 2.7);
+      this.traceSymmetricGearPath(ctx, teeth, outerR * 0.99, rootR * 0.99);
+      traceSpokeCutouts();
+      ctx.fillStyle = 'rgba(0, 0, 0, 0.38)';
+      ctx.fill('evenodd');
     }
+    ctx.restore();
+
+    // Main toothed rim + tapered spoked cutouts (tooth 0 tip strictly at angle 0!)
+    this.traceSymmetricGearPath(ctx, teeth, outerR, rootR);
+    traceSpokeCutouts();
 
     const grad = ctx.createLinearGradient(-outerR, -outerR, outerR, outerR);
     if (options?.steel) {
@@ -685,21 +686,21 @@ export class ExhibitionMovementCanvas {
     ctx.fill('evenodd');
 
     // Crisp rim bevel strokes
-    ctx.strokeStyle = options?.steel ? 'rgba(255, 255, 255, 0.48)' : 'rgba(255, 250, 218, 0.36)';
+    ctx.strokeStyle = options?.steel ? 'rgba(255, 255, 255, 0.48)' : 'rgba(255, 250, 218, 0.38)';
     ctx.lineWidth = 0.6;
     ctx.stroke();
 
-    // Recessed inner bevel ring for unmistakable Swiss wheel machining depth
+    // Inner chamfered bevel highlights along entire spoked cutout perimeter (inner rim + spoke edges + hub!)
     if (spokes > 0) {
       ctx.beginPath();
-      ctx.arc(0, 0, innerRim + 0.9, 0, Math.PI * 2);
-      ctx.strokeStyle = options?.steel ? 'rgba(18, 22, 28, 0.42)' : 'rgba(72, 48, 12, 0.44)';
-      ctx.lineWidth = 0.9;
+      traceSpokeCutouts();
+      ctx.strokeStyle = options?.steel ? 'rgba(14, 18, 24, 0.48)' : 'rgba(62, 40, 10, 0.52)';
+      ctx.lineWidth = 1.45;
       ctx.stroke();
 
       ctx.beginPath();
-      ctx.arc(0, 0, innerRim - 0.1, 0, Math.PI * 2);
-      ctx.strokeStyle = options?.steel ? 'rgba(255, 255, 255, 0.42)' : 'rgba(255, 244, 198, 0.4)';
+      traceSpokeCutouts();
+      ctx.strokeStyle = options?.steel ? 'rgba(255, 255, 255, 0.56)' : 'rgba(255, 248, 208, 0.54)';
       ctx.lineWidth = 0.55;
       ctx.stroke();
     }
@@ -753,9 +754,9 @@ export class ExhibitionMovementCanvas {
   }
 
   /**
-   * 15-club-tooth Swiss Lever Escape Wheel with sharp forward-raked club teeth,
-   * 3 crisp skeletonized beveled arms, and recessed inner bevel ring.
-   * Exact tooth-0 locking tip lies strictly at local angle 0 (+X, r = 38.0).
+   * 15-club-tooth Swiss Lever Escape Wheel with authentic wider club teeth (~3.2° tip bevel),
+   * sturdy tapered stems, crisp forward locking planes, and 3 beveled skeletonized arms.
+   * Exact tooth-0 locking corner lies strictly at local angle 0 (+X, r = 38.0).
    */
   private drawClubEscapeWheel(ctx: CanvasRenderingContext2D, spec: WheelSpec, angleRad: number, pal: Palette): void {
     ctx.save();
@@ -771,18 +772,20 @@ export class ExhibitionMovementCanvas {
       ctx.beginPath();
       for (let i = 0; i < teeth; i++) {
         const a = i * step;
-        // CW forward-raked club tooth: sharp locking tip sits strictly at (a, rOuter)
-        const pTrailRoot = a - step * 0.34;
-        const pClubHeel = a - step * 0.1;
-        const pTip = a;
-        const pUndercut = a - step * 0.08;
+        // Authentic wider CW club tooth: sturdy tapered stem, ~3.2° angled club impulse bevel, sharp locking corner at (a, rOuter)
+        const pTrailRoot = a - step * 0.38;
+        const pTrailNeck = a - step * 0.2;
+        const pClubHeel = a - step * 0.135; // 3.24° club width
+        const pTip = a;                     // exact locking corner
+        const pUndercut = a - step * 0.065; // crisp draw-angle locking plane
         const pFrontRoot = a + step * 0.08;
 
         if (i === 0) ctx.moveTo(Math.cos(pTrailRoot) * rRoot + ox, Math.sin(pTrailRoot) * rRoot + oy);
         else ctx.lineTo(Math.cos(pTrailRoot) * rRoot + ox, Math.sin(pTrailRoot) * rRoot + oy);
-        ctx.lineTo(Math.cos(pClubHeel) * (rOuter - 1.35) + ox, Math.sin(pClubHeel) * (rOuter - 1.35) + oy);
+        ctx.lineTo(Math.cos(pTrailNeck) * (rRoot + 5.2) + ox, Math.sin(pTrailNeck) * (rRoot + 5.2) + oy);
+        ctx.lineTo(Math.cos(pClubHeel) * (rOuter - 1.25) + ox, Math.sin(pClubHeel) * (rOuter - 1.25) + oy);
         ctx.lineTo(Math.cos(pTip) * rOuter + ox, Math.sin(pTip) * rOuter + oy);
-        ctx.lineTo(Math.cos(pUndercut) * (rRoot + 4.4) + ox, Math.sin(pUndercut) * (rRoot + 4.4) + oy);
+        ctx.lineTo(Math.cos(pUndercut) * (rRoot + 4.8) + ox, Math.sin(pUndercut) * (rRoot + 4.8) + oy);
         ctx.lineTo(Math.cos(pFrontRoot) * rRoot + ox, Math.sin(pFrontRoot) * rRoot + oy);
       }
       ctx.closePath();
@@ -805,8 +808,8 @@ export class ExhibitionMovementCanvas {
     };
 
     // Cast shadow
-    traceClub(1.4, 2.2);
-    ctx.fillStyle = 'rgba(0, 0, 0, 0.36)';
+    traceClub(1.5, 2.3);
+    ctx.fillStyle = 'rgba(0, 0, 0, 0.42)';
     ctx.fill('evenodd');
 
     // Gold escape wheel fill
@@ -817,21 +820,33 @@ export class ExhibitionMovementCanvas {
     eg.addColorStop(1, pal.brassLo);
     ctx.fillStyle = eg;
     ctx.fill('evenodd');
-    ctx.strokeStyle = 'rgba(255, 252, 224, 0.48)';
-    ctx.lineWidth = 0.55;
+    ctx.strokeStyle = 'rgba(255, 252, 224, 0.56)';
+    ctx.lineWidth = 0.6;
+    ctx.stroke();
+
+    // Crisp specular edge highlights across each club impulse bevel
+    ctx.beginPath();
+    for (let i = 0; i < teeth; i++) {
+      const a = i * step;
+      const pClubHeel = a - step * 0.135;
+      ctx.moveTo(Math.cos(pClubHeel) * (rOuter - 1.25), Math.sin(pClubHeel) * (rOuter - 1.25));
+      ctx.lineTo(Math.cos(a) * rOuter, Math.sin(a) * rOuter);
+    }
+    ctx.strokeStyle = 'rgba(255, 254, 240, 0.78)';
+    ctx.lineWidth = 0.65;
     ctx.stroke();
 
     // Recessed inner bevel ring
     ctx.beginPath();
     ctx.arc(0, 0, rRoot - 2.3, 0, Math.PI * 2);
-    ctx.strokeStyle = 'rgba(72, 46, 10, 0.48)';
-    ctx.lineWidth = 0.85;
+    ctx.strokeStyle = 'rgba(72, 46, 10, 0.5)';
+    ctx.lineWidth = 0.9;
     ctx.stroke();
 
     ctx.beginPath();
     ctx.arc(0, 0, rRoot - 3.3, 0, Math.PI * 2);
-    ctx.strokeStyle = 'rgba(255, 246, 204, 0.42)';
-    ctx.lineWidth = 0.5;
+    ctx.strokeStyle = 'rgba(255, 246, 204, 0.48)';
+    ctx.lineWidth = 0.55;
     ctx.stroke();
 
     ctx.restore();
@@ -842,7 +857,7 @@ export class ExhibitionMovementCanvas {
    * and coiled blued-steel mainspring visibly responding to winding.reserveRatio.
    */
   private drawBarrelDrum(ctx: CanvasRenderingContext2D, spec: WheelSpec, angleRad: number, reserve: number, pal: Palette): void {
-    this.drawSpokedWheel(ctx, spec, angleRad, pal);
+    this.drawSpokedWheel(ctx, spec, angleRad, pal, { strongShadow: true });
     ctx.save();
     ctx.translate(spec.center.x, spec.center.y);
     ctx.rotate(angleRad);
@@ -934,13 +949,15 @@ export class ExhibitionMovementCanvas {
     steelGrad.addColorStop(0.45, pal.steelMid);
     steelGrad.addColorStop(1, pal.steelLo);
 
+    const bankHalfW = ESCAPEMENT_SPEC.forkShaftHalfW; // 3.2 px — kisses cylindrical banking pins at ±5.5°!
     const drawForkBody = (c: CanvasRenderingContext2D, ox = 0, oy = 0) => {
-      // Sculpted hub + tapered lever shaft + curved precision fork horns
+      // Sculpted hub + parallel banking-contact flanks (±3.2 across x = -12..-28) + tapered lever shaft + curved fork horns
       c.beginPath();
       c.moveTo(4.0 + ox, -3.6 + oy);
-      c.lineTo(-9 + ox, -4.4 + oy);
-      // Curved waist tapering toward banking pin clearance zone (x = -54)
-      c.quadraticCurveTo(-28 + ox, -2.1 + oy, -54 + ox, -1.7 + oy);
+      c.lineTo(-9 + ox, -3.8 + oy);
+      c.lineTo(-12 + ox, -bankHalfW + oy);
+      c.lineTo(-28 + ox, -bankHalfW + oy);
+      c.quadraticCurveTo(-41 + ox, -2.0 + oy, -54 + ox, -1.7 + oy);
       c.lineTo(-lTip + 14.5 + ox, -1.8 + oy);
       // Upper curved fork horn cradling impulse pin
       c.quadraticCurveTo(-lTip + 9 + ox, -4.4 + oy, -lTip + 0.8 + ox, -7.8 + oy);
@@ -954,7 +971,9 @@ export class ExhibitionMovementCanvas {
       c.quadraticCurveTo(-lTip - 0.6 + ox, 7.0 + oy, -lTip + 0.8 + ox, 7.8 + oy);
       c.quadraticCurveTo(-lTip + 9 + ox, 4.4 + oy, -lTip + 14.5 + ox, 1.8 + oy);
       c.lineTo(-54 + ox, 1.7 + oy);
-      c.quadraticCurveTo(-28 + ox, 2.1 + oy, -9 + ox, 4.4 + oy);
+      c.quadraticCurveTo(-41 + ox, 2.0 + oy, -28 + ox, bankHalfW + oy);
+      c.lineTo(-12 + ox, bankHalfW + oy);
+      c.lineTo(-9 + ox, 3.8 + oy);
       c.lineTo(4.0 + ox, 3.6 + oy);
       c.closePath();
     };
@@ -1014,6 +1033,18 @@ export class ExhibitionMovementCanvas {
     ctx.lineTo(-lTip + 14, 0);
     ctx.strokeStyle = 'rgba(255, 255, 255, 0.58)';
     ctx.lineWidth = 0.7;
+    ctx.stroke();
+
+    // Delicate mirror-steel rim highlight along the inner concave curve of both fork horns
+    ctx.beginPath();
+    ctx.moveTo(-lTip + 1.6, -5.6);
+    ctx.quadraticCurveTo(-lTip + 7.2, -2.6, -lTip + 10.6, -1.5);
+    ctx.lineTo(-lTip + 11.4, 0);
+    ctx.lineTo(-lTip + 10.6, 1.5);
+    ctx.quadraticCurveTo(-lTip + 7.2, 2.6, -lTip + 1.6, 5.6);
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.86)';
+    ctx.lineWidth = 0.68;
+    ctx.lineJoin = 'round';
     ctx.stroke();
 
     // Fine tapered guard pin (dart) in gleaming gold/steel pointing to exact -lDart (0.80 px clearance!)
@@ -1182,44 +1213,69 @@ export class ExhibitionMovementCanvas {
     ctx.restore();
 
     // 2. Breathing Blued Parachrom-Style Overcoil Hairspring
-    ctx.save();
-    ctx.scale(kin.hairspringScale, kin.hairspringScale);
+    // Archimedean spiral terminates cleanly at endA = -2.62 rad (rMax = outerH) so the outward
+    // tangential cubic Bézier Breguet overcoil sweeps strictly outside rMax into the stationary brass stud!
     const turns = 5.4;
-    const steps = 165;
+    const steps = 180;
     const innerH = 8.4;
-    const outerH = rBal * 0.66;
-    ctx.beginPath();
-    for (let i = 0; i <= steps; i++) {
-      const u = i / steps;
-      const a = u * turns * Math.PI * 2 - Math.PI * 0.64;
-      const r = innerH + u * (outerH - innerH);
-      if (i === 0) ctx.moveTo(Math.cos(a) * r, Math.sin(a) * r);
-      else ctx.lineTo(Math.cos(a) * r, Math.sin(a) * r);
-    }
-    ctx.strokeStyle = 'rgba(0, 0, 0, 0.36)';
-    ctx.lineWidth = 2.0;
-    ctx.stroke();
-    ctx.strokeStyle = pal.hairline;
-    ctx.lineWidth = 1.2;
+    const outerH = rBal * 0.66; // 40.92
+    const endA = -2.62;
+    const startA = endA - turns * Math.PI * 2;
+    const studA = -1.95;
+    const rStud = outerH + 7.0; // 47.92
+    const studX = Math.cos(studA) * rStud;
+    const studY = Math.sin(studA) * rStud;
+
+    const drda = (outerH - innerH) / (turns * Math.PI * 2);
+    const txRaw = drda * Math.cos(endA) - outerH * Math.sin(endA);
+    const tyRaw = drda * Math.sin(endA) + outerH * Math.cos(endA);
+    const tLen = Math.hypot(txRaw, tyRaw) || 1;
+    const tux = txRaw / tLen;
+    const tuy = tyRaw / tLen;
+    const stx = -Math.sin(studA) * 0.94 + Math.cos(studA) * 0.34;
+    const sty = Math.cos(studA) * 0.94 + Math.sin(studA) * 0.34;
+
+    const sH = kin.hairspringScale;
+    const endX = Math.cos(endA) * outerH * sH;
+    const endY = Math.sin(endA) * outerH * sH;
+    const cp1x = endX + tux * 12;
+    const cp1y = endY + tuy * 12;
+    const cp2x = studX - stx * 13;
+    const cp2y = studY - sty * 13;
+
+    const traceHairspring = () => {
+      ctx.beginPath();
+      for (let i = 0; i <= steps; i++) {
+        const u = i / steps;
+        const a = startA + u * (endA - startA);
+        const r = (innerH + u * (outerH - innerH)) * sH;
+        if (i === 0) ctx.moveTo(Math.cos(a) * r, Math.sin(a) * r);
+        else ctx.lineTo(Math.cos(a) * r, Math.sin(a) * r);
+      }
+      ctx.bezierCurveTo(cp1x, cp1y, cp2x, cp2y, studX, studY);
+    };
+
+    traceHairspring();
+    ctx.strokeStyle = 'rgba(0, 0, 0, 0.38)';
+    ctx.lineWidth = 2.05;
     ctx.stroke();
 
-    // Breguet overcoil terminal curve sweeping cleanly to top-left stud (keeps x > balance.x + 7.4 clear!)
-    const endA = turns * Math.PI * 2 - Math.PI * 0.64;
-    const endX = Math.cos(endA) * outerH;
-    const endY = Math.sin(endA) * outerH;
-    const studX = -20.0;
-    const studY = -44.0;
+    traceHairspring();
+    ctx.strokeStyle = pal.hairline;
+    ctx.lineWidth = 1.22;
+    ctx.stroke();
+
+    // Specular highlight along outer Breguet overcoil terminal curve
     ctx.beginPath();
     ctx.moveTo(endX, endY);
-    ctx.bezierCurveTo(endX - 6, endY - 12, studX + 10, studY + 4, studX, studY);
+    ctx.bezierCurveTo(cp1x, cp1y, cp2x, cp2y, studX, studY);
     ctx.strokeStyle = pal.bluedHi;
-    ctx.lineWidth = 1.25;
+    ctx.lineWidth = 1.28;
     ctx.stroke();
-    ctx.restore();
 
-    // Tiny stationary brass hairspring stud (piton) in top-left cavity (unobstructive!)
+    // Stationary brass hairspring stud (piton) mounted outside rMax in top-left cavity
     ctx.beginPath();
-    ctx.arc(-20.0, -44.0, 2.8, 0, Math.PI * 2);
+    ctx.arc(studX, studY, 2.75, 0, Math.PI * 2);
     ctx.fillStyle = pal.brassHi;
     ctx.fill();
     ctx.strokeStyle = pal.brassLo;
@@ -1548,34 +1604,73 @@ export class ExhibitionMovementCanvas {
     // Crown wheel center retaining screw
     this.drawBluedScrew(ctx, crown.x, crown.y, 7.2, kin.crownAngleRad - 0.32, pal);
 
-    // 5. Flexing Click (Cliquet) & curved blued click spring engaging ratchet teeth cleanly
-    ctx.save();
-    ctx.translate(ratchet.x - 40, ratchet.y - 38);
-    ctx.rotate(-0.16 + kin.cliquetFlex * 0.14);
+    // 5. Sleek Tangential Click (Cliquet) & curved blued spring engaging exact 12 o'clock ratchet tooth valley
+    const rSpec = CALIBER_WHEELS.ratchet;
+    const rPhase = this.meshPhases.ratchet.wheelPhase;
+    const rStep = (Math.PI * 2) / rSpec.teeth;
+    const clickPivotX = -16;
+    const clickPivotY = -62;
+    // Target exact tooth valley near 270° (12 o'clock)
+    const targetAng = -Math.PI * 0.495;
+    const valleyIdx = Math.round((targetAng - rPhase) / rStep - 0.5);
+    const valleyAng = rPhase + (valleyIdx + 0.5) * rStep;
+    const vLocalX = Math.cos(valleyAng) * (rSpec.rootR + 0.9) - clickPivotX;
+    const vLocalY = Math.sin(valleyAng) * (rSpec.rootR + 0.9) - clickPivotY;
+    const clickAng = Math.atan2(vLocalY, vLocalX);
+    const clickLen = Math.hypot(vLocalX, vLocalY);
 
-    // Curved blued click spring hugging click tail
+    ctx.save();
+    ctx.translate(ratchet.x + clickPivotX, ratchet.y + clickPivotY);
+    ctx.rotate(clickAng - kin.cliquetFlex * 0.11);
+
+    // Curved blued wire click spring seated cleanly on barrelBridge crest hugging the click spine
     ctx.beginPath();
-    ctx.moveTo(-2, -1);
-    ctx.quadraticCurveTo(-18, 12, -11, 29);
+    ctx.moveTo(0, -3.5);
+    ctx.quadraticCurveTo(10, -9.5, 22, -6.5);
     ctx.strokeStyle = pal.bluedHi;
-    ctx.lineWidth = 1.65;
+    ctx.lineWidth = 1.45;
     ctx.lineCap = 'round';
     ctx.stroke();
 
-    // Click pawl steel body
+    // Soft cast shadow
+    ctx.save();
+    ctx.translate(0.9, 1.4);
     ctx.beginPath();
-    ctx.moveTo(-6, -4);
-    ctx.quadraticCurveTo(9, -7, 20, 4);
-    ctx.lineTo(13, 8);
-    ctx.quadraticCurveTo(4, 2, -6, 5);
+    ctx.moveTo(-5.5, -3.2);
+    ctx.quadraticCurveTo(clickLen * 0.48, -5.8, clickLen + 0.4, 0);
+    ctx.lineTo(clickLen - 3.6, 2.8);
+    ctx.quadraticCurveTo(clickLen * 0.42, 0.2, -4.5, 3.6);
     ctx.closePath();
-    ctx.fillStyle = pal.steelHi;
+    ctx.fillStyle = 'rgba(0, 0, 0, 0.42)';
     ctx.fill();
-    ctx.strokeStyle = 'rgba(0, 0, 0, 0.48)';
-    ctx.lineWidth = 0.75;
+    ctx.restore();
+
+    // Sleek tapered steel click pawl hooking cleanly into tooth valley
+    ctx.beginPath();
+    ctx.moveTo(-5.5, -3.2);
+    ctx.quadraticCurveTo(clickLen * 0.48, -5.8, clickLen + 0.4, 0);
+    ctx.lineTo(clickLen - 3.6, 2.8);
+    ctx.quadraticCurveTo(clickLen * 0.42, 0.2, -4.5, 3.6);
+    ctx.closePath();
+    const cg = ctx.createLinearGradient(0, -5, 0, 4);
+    cg.addColorStop(0, '#ffffff');
+    cg.addColorStop(0.5, pal.steelHi);
+    cg.addColorStop(1, pal.steelLo);
+    ctx.fillStyle = cg;
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(0, 0, 0, 0.52)';
+    ctx.lineWidth = 0.65;
     ctx.stroke();
 
-    this.drawBluedScrew(ctx, 0, 0, 3.6, 1.05, pal);
+    // Bright chamfered bevel edge along upper click spine & beak
+    ctx.beginPath();
+    ctx.moveTo(-4.0, -2.5);
+    ctx.quadraticCurveTo(clickLen * 0.48, -4.8, clickLen - 0.5, -0.3);
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.9)';
+    ctx.lineWidth = 0.72;
+    ctx.stroke();
+
+    this.drawBluedScrew(ctx, 0, 0, 3.3, 1.05, pal);
     ctx.restore();
   }
 

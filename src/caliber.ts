@@ -311,15 +311,22 @@ const EXIT_STONE_LOCAL: Pt = {
   y: EXIT_STONE_WORLD_REST.y - PALLET_CENTER.y
 };
 
-// Symmetric banking pins bounding the ±5.5° pallet fork shaft travel along -X from PALLET_CENTER
-const BANKING_PIN_RADIUS_DIST = 54.0;
+// Symmetric banking pins bounding the ±5.5° pallet fork shaft travel in the open bay
+// between the balance rim (x = 220.81) and palletBridge (x ≈ 235.5).
+// At rBank = 22.0, the cylindrical steel pin (r = 1.8) kisses the fork shaft flank (halfW = 3.2)
+// at exact +5.5° (upper pin) and -5.5° (lower pin).
+const BANKING_PIN_RADIUS_DIST = 22.0;
+const BANKING_PIN_RADIUS = 1.8;
+const FORK_SHAFT_HALF_W = 3.2;
+const BANKING_PIN_CLEARANCE_DEG = Math.asin((FORK_SHAFT_HALF_W + BANKING_PIN_RADIUS) / BANKING_PIN_RADIUS_DIST) * RAD2DEG;
+const BANKING_PIN_OFFSET_DEG = ALPHA_P_DEG + BANKING_PIN_CLEARANCE_DEG;
 const BANKING_PIN_UPPER: Pt = {
-  x: PALLET_CENTER.x - BANKING_PIN_RADIUS_DIST * Math.cos(ALPHA_P_DEG * DEG2RAD),
-  y: PALLET_CENTER.y - BANKING_PIN_RADIUS_DIST * Math.sin(ALPHA_P_DEG * DEG2RAD)
+  x: PALLET_CENTER.x - BANKING_PIN_RADIUS_DIST * Math.cos(BANKING_PIN_OFFSET_DEG * DEG2RAD),
+  y: PALLET_CENTER.y - BANKING_PIN_RADIUS_DIST * Math.sin(BANKING_PIN_OFFSET_DEG * DEG2RAD)
 };
 const BANKING_PIN_LOWER: Pt = {
-  x: PALLET_CENTER.x - BANKING_PIN_RADIUS_DIST * Math.cos(ALPHA_P_DEG * DEG2RAD),
-  y: PALLET_CENTER.y + BANKING_PIN_RADIUS_DIST * Math.sin(ALPHA_P_DEG * DEG2RAD)
+  x: PALLET_CENTER.x - BANKING_PIN_RADIUS_DIST * Math.cos(BANKING_PIN_OFFSET_DEG * DEG2RAD),
+  y: PALLET_CENTER.y + BANKING_PIN_RADIUS_DIST * Math.sin(BANKING_PIN_OFFSET_DEG * DEG2RAD)
 };
 
 export const ESCAPEMENT_SPEC = {
@@ -352,6 +359,10 @@ export const ESCAPEMENT_SPEC = {
   exitStoneLocal: EXIT_STONE_LOCAL,
   bankingPinUpper: BANKING_PIN_UPPER,
   bankingPinLower: BANKING_PIN_LOWER,
+  bankingPinDist: BANKING_PIN_RADIUS_DIST,
+  bankingPinRadius: BANKING_PIN_RADIUS,
+  bankingPinOffsetDeg: BANKING_PIN_OFFSET_DEG,
+  forkShaftHalfW: FORK_SHAFT_HALF_W,
   safetyPassingHollowAngleRad: 0 // At balance = 0°, hollow faces +X directly toward the guard pin dart at BALANCE_CENTER.x + 11.47
 } as const;
 
@@ -395,7 +406,7 @@ export const BRIDGES: Record<BridgeSpec['id'], BridgeSpec> = {
   },
 
   // 2. Slender Open-Arc Train Bridge linking ONLY center, third, and fourth
-  // Right flank near center stays trimmed to +10.5 px so barrel -> centerPinion mesh stays visually open.
+  // Right flank near center stays trimmed to +8.6 px (rounded boss) so the 12-leaf steel centerPinion stays wide open next to barrel teeth.
   trainBridge: {
     id: 'trainBridge',
     label: 'Gear Train Bridge',
@@ -404,10 +415,10 @@ export const BRIDGES: Record<BridgeSpec['id'], BridgeSpec> = {
       { x: FOURTH_CENTER.x - 4, y: FOURTH_CENTER.y - 13 },
       { x: THIRD_CENTER.x - 12, y: THIRD_CENTER.y - 14 },
       { x: THIRD_CENTER.x + 10, y: THIRD_CENTER.y - 13 },
-      { x: CENTER_CENTER.x - 4, y: CENTER_CENTER.y - 14 },
-      { x: CENTER_CENTER.x + 10.5, y: CENTER_CENTER.y - 6 },
-      { x: CENTER_CENTER.x + 10.5, y: CENTER_CENTER.y + 6 },
-      { x: CENTER_CENTER.x - 4, y: CENTER_CENTER.y + 14 },
+      { x: CENTER_CENTER.x - 4, y: CENTER_CENTER.y - 11.5 },
+      { x: CENTER_CENTER.x + 8.6, y: CENTER_CENTER.y - 4.8 },
+      { x: CENTER_CENTER.x + 8.6, y: CENTER_CENTER.y + 4.8 },
+      { x: CENTER_CENTER.x - 4, y: CENTER_CENTER.y + 11.5 },
       { x: CENTER_CENTER.x - 16, y: CENTER_CENTER.y + 2 },
       { x: THIRD_CENTER.x + 1, y: THIRD_CENTER.y + 11 },
       { x: FOURTH_CENTER.x + 12, y: FOURTH_CENTER.y + 11 },
@@ -435,7 +446,7 @@ export const BRIDGES: Record<BridgeSpec['id'], BridgeSpec> = {
       }
     ],
     jewels: [
-      { x: CENTER_CENTER.x, y: CENTER_CENTER.y, r: 6.8 },
+      { x: CENTER_CENTER.x, y: CENTER_CENTER.y, r: 5.4 },
       { x: THIRD_CENTER.x, y: THIRD_CENTER.y, r: 5.8 },
       { x: FOURTH_CENTER.x, y: FOURTH_CENTER.y, r: 5.6 }
     ]
@@ -576,7 +587,8 @@ export function computeMeshPhases(): Record<WheelSpec['id'], MeshPhaseSpec> {
       pinionPhase: valleyPhase(thetaTF, w.fourth.pinionTeeth!)
     },
     escape: {
-      wheelPhase: normalizeAngle(PHI_EP_DEG * DEG2RAD),
+      // +6° puts tooth locking corners squarely against the active locked ruby stone (±30° from PHI_EP) during D_LOCK
+      wheelPhase: normalizeAngle((PHI_EP_DEG + 6) * DEG2RAD),
       pinionPhase: valleyPhase(thetaFE, w.escape.pinionTeeth!)
     },
     crown: {

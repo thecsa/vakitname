@@ -1,14 +1,17 @@
 {
   "name": "author-clock",
-  "version": "1.0.0",
+  "version": "2.0.0",
   "private": true,
   "type": "module",
-  "description": "Literary e-ink clock displaying real book quotes matching every minute of the day in Turkish and English.",
+  "description": "Tactile wooden & brass e-ink literary clock displaying verified book quotes for every minute of the day in Turkish and English.",
   "scripts": {
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
-    "verify:data": "python3 scripts/verify_quotes.py"
+    "verify:data": "python3 scripts/verify_quotes.py",
+    "test:data": "python3 scripts/test_data_quality.py",
+    "test:ui": "node scripts/test_ui_layout.mjs",
+    "test": "python3 scripts/test_data_quality.py && python3 scripts/verify_quotes.py && tsc --noEmit"
   },
   "devDependencies": {
     "typescript": "^5.8.0",

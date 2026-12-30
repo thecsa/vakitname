@@ -1,5 +1,8 @@
 node_modules/
 dist/
 raw_data/
+.taste-skill/
+__pycache__/
+*.pyc
 .DS_Store
 *.log

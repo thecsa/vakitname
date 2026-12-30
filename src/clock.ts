@@ -1,9 +1,19 @@
 import type { Language, QuoteDataset, QuoteEntry, TimeFormat } from './types';
 
+export type DayPhase = 'dawn' | 'day' | 'golden' | 'night';
+
 export function getMinuteKey(date: Date): string {
   const h = String(date.getHours()).padStart(2, '0');
   const m = String(date.getMinutes()).padStart(2, '0');
   return `${h}:${m}`;
+}
+
+export function getDayPhase(date: Date): DayPhase {
+  const h = date.getHours();
+  if (h >= 5 && h <= 8) return 'dawn';
+  if (h >= 9 && h <= 16) return 'day';
+  if (h >= 17 && h <= 19) return 'golden';
+  return 'night';
 }
 
 export function formatDisplayTime(date: Date, format: TimeFormat, lang: Language): string {
@@ -34,7 +44,6 @@ export function selectDailyQuote(dataset: QuoteDataset, date: Date): QuoteEntry 
     return pool[0];
   }
 
-  // Days since Unix epoch (local calendar date)
   const localDayNumber = Math.floor(
     Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()) / 86_400_000
   );
@@ -75,11 +84,12 @@ export function splitHighlight(quote: string, highlight: string): HighlightParts
   return { before: quote, match: '', after: '' };
 }
 
-export function getLengthTier(quote: string): 'short' | 'medium' | 'long' | 'xlong' {
+export function getLengthTier(quote: string): 'xs' | 'short' | 'medium' | 'long' | 'xlong' {
   const len = quote.length;
-  if (len <= 105) return 'short';
-  if (len <= 185) return 'medium';
-  if (len <= 285) return 'long';
+  if (len <= 72) return 'xs';
+  if (len <= 125) return 'short';
+  if (len <= 190) return 'medium';
+  if (len <= 255) return 'long';
   return 'xlong';
 }
 

@@ -1,6 +1,7 @@
 import './styles.css';
 import {
   formatDisplayTime,
+  getDayPhase,
   getLengthTier,
   getMinuteKey,
   msUntilNextMinute,
@@ -11,36 +12,39 @@ import type { ClockSettings, Language, QuoteDataset, ThemeMode, TimeFormat } fro
 
 const STORAGE_KEY = 'author-clock-settings-v1';
 
-const UI_STRINGS: Record<Language, {
+const UI_COPY: Record<Language, {
   formatLabel: string;
   format24h: string;
+  format12h: string;
   langLabel: string;
   themeLabel: string;
   themeLight: string;
   themeDark: string;
-  settingsAria: string;
+  crownAria: string;
   drawerAria: string;
   loading: string;
 }> = {
   tr: {
-    formatLabel: 'Saat',
-    format24h: '24s',
-    langLabel: 'Dil',
-    themeLabel: 'Tema',
-    themeLight: 'Açık',
-    themeDark: 'Koyu',
-    settingsAria: 'Ayarlar',
+    formatLabel: 'Saat biçimi',
+    format24h: '24 saat',
+    format12h: 'AM · PM',
+    langLabel: 'Alıntı dili',
+    themeLabel: 'Ekran',
+    themeLight: 'Kâğıt',
+    themeDark: 'Gece',
+    crownAria: 'Saat ayarlarını aç',
     drawerAria: 'Saat ayarları',
-    loading: 'Zaman okunuyor…'
+    loading: 'Saat okunuyor…'
   },
   en: {
-    formatLabel: 'Clock',
-    format24h: '24h',
-    langLabel: 'Language',
-    themeLabel: 'Theme',
-    themeLight: 'Light',
-    themeDark: 'Dark',
-    settingsAria: 'Settings',
+    formatLabel: 'Time format',
+    format24h: '24-hour',
+    format12h: 'AM · PM',
+    langLabel: 'Quotes',
+    themeLabel: 'Display',
+    themeLight: 'Paper',
+    themeDark: 'Night',
+    crownAria: 'Open clock settings',
     drawerAria: 'Clock settings',
     loading: 'Reading the time…'
   }
@@ -61,25 +65,36 @@ function loadSettings(): ClockSettings {
     theme: detectSystemTheme()
   };
 
+  const params = new URLSearchParams(window.location.search);
+  const qTheme = params.get('theme');
+  const qLang = params.get('lang');
+  const qFormat = params.get('format');
+
+  let stored: Partial<ClockSettings> = {};
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
-    if (!raw) return defaults;
-    const parsed = JSON.parse(raw) as Partial<ClockSettings>;
-    return {
-      lang: parsed.lang === 'en' ? 'en' : 'tr',
-      format: parsed.format === '12h' ? '12h' : '24h',
-      theme: parsed.theme === 'dark' || parsed.theme === 'light' ? parsed.theme : defaults.theme
-    };
+    if (raw) stored = JSON.parse(raw) as Partial<ClockSettings>;
   } catch {
-    return defaults;
+    // Ignore private mode / storage errors
   }
+
+  return {
+    lang: qLang === 'en' || qLang === 'tr' ? qLang : stored.lang === 'en' ? 'en' : defaults.lang,
+    format: qFormat === '12h' || qFormat === '24h' ? qFormat : stored.format === '12h' ? '12h' : defaults.format,
+    theme:
+      qTheme === 'light' || qTheme === 'dark'
+        ? qTheme
+        : stored.theme === 'dark' || stored.theme === 'light'
+          ? stored.theme
+          : defaults.theme
+  };
 }
 
 function saveSettings(settings: ClockSettings): void {
   try {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(settings));
   } catch {
-    // Ignore storage quota / private mode failures
+    // Ignore storage quota errors
   }
 }
 
@@ -89,7 +104,7 @@ async function getDataset(lang: Language): Promise<QuoteDataset> {
 
   const res = await fetch(`./data/quotes-${lang}.json`);
   if (!res.ok) {
-    throw new Error(`Failed to load quotes-${lang}.json (${res.status})`);
+    throw new Error(`Could not load quotes-${lang}.json (${res.status})`);
   }
   const data = (await res.json()) as QuoteDataset;
   datasetCache[lang] = data;
@@ -103,6 +118,7 @@ class AuthorClockApp {
   private drawerOpen = false;
 
   private readonly stageEl = document.getElementById('app') as HTMLElement;
+  private readonly rigEl = document.getElementById('clock-rig') as HTMLElement;
   private readonly screenEl = document.getElementById('eink-screen') as HTMLElement;
   private readonly timeEl = document.getElementById('clock-time') as HTMLTimeElement;
   private readonly quoteEl = document.getElementById('quote-text') as HTMLElement;
@@ -113,6 +129,7 @@ class AuthorClockApp {
 
   private readonly labelFormatEl = document.getElementById('label-format') as HTMLElement;
   private readonly btnFormat24hEl = document.getElementById('btn-format-24h') as HTMLButtonElement;
+  private readonly btnFormat12hEl = document.getElementById('btn-format-12h') as HTMLButtonElement;
   private readonly labelLangEl = document.getElementById('label-lang') as HTMLElement;
   private readonly labelThemeEl = document.getElementById('label-theme') as HTMLElement;
   private readonly btnLightEl = document.getElementById('btn-theme-light') as HTMLButtonElement;
@@ -125,7 +142,7 @@ class AuthorClockApp {
   }
 
   public async start(): Promise<void> {
-    this.quoteEl.textContent = UI_STRINGS[this.settings.lang].loading;
+    this.quoteEl.textContent = UI_COPY[this.settings.lang].loading;
     await this.renderNow(false);
     this.scheduleNextTick();
     this.registerServiceWorker();
@@ -139,7 +156,7 @@ class AuthorClockApp {
 
     this.drawerEl.addEventListener('click', (e) => {
       e.stopPropagation();
-      const target = (e.target as HTMLElement).closest<HTMLButtonElement>('.seg-btn');
+      const target = (e.target as HTMLElement).closest<HTMLButtonElement>('.rocker-btn');
       if (!target) return;
       const key = target.dataset.setting as keyof ClockSettings | undefined;
       const val = target.dataset.value;
@@ -166,11 +183,38 @@ class AuthorClockApp {
         this.scheduleNextTick();
       }
     });
+
+    // Subtle physical specular light response on fine-pointer desktops (wood + brushed brass)
+    const canHover = window.matchMedia && window.matchMedia('(hover: hover) and (pointer: fine)').matches;
+    const reducedMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (canHover && !reducedMotion) {
+      let rafPending = false;
+      let targetX = 50;
+      let targetY = 35;
+
+      window.addEventListener(
+        'pointermove',
+        (ev) => {
+          targetX = Math.max(8, Math.min(92, (ev.clientX / window.innerWidth) * 100));
+          targetY = Math.max(8, Math.min(88, (ev.clientY / window.innerHeight) * 100));
+          if (!rafPending) {
+            rafPending = true;
+            window.requestAnimationFrame(() => {
+              this.stageEl.style.setProperty('--ptr-x', `${targetX.toFixed(1)}%`);
+              this.stageEl.style.setProperty('--ptr-y', `${targetY.toFixed(1)}%`);
+              rafPending = false;
+            });
+          }
+        },
+        { passive: true }
+      );
+    }
   }
 
   private setDrawerOpen(open: boolean): void {
     this.drawerOpen = open;
     this.drawerEl.hidden = !open;
+    this.rigEl.classList.toggle('drawer-open', open);
     this.knobEl.setAttribute('aria-expanded', String(open));
   }
 
@@ -194,18 +238,19 @@ class AuthorClockApp {
     this.stageEl.dataset.theme = this.settings.theme;
     document.documentElement.lang = this.settings.lang;
 
-    const strings = UI_STRINGS[this.settings.lang];
-    this.labelFormatEl.textContent = strings.formatLabel;
-    this.btnFormat24hEl.textContent = strings.format24h;
-    this.labelLangEl.textContent = strings.langLabel;
-    this.labelThemeEl.textContent = strings.themeLabel;
-    this.btnLightEl.textContent = strings.themeLight;
-    this.btnDarkEl.textContent = strings.themeDark;
-    this.knobEl.setAttribute('aria-label', strings.settingsAria);
-    this.knobEl.title = strings.settingsAria;
-    this.drawerEl.setAttribute('aria-label', strings.drawerAria);
+    const copy = UI_COPY[this.settings.lang];
+    this.labelFormatEl.textContent = copy.formatLabel;
+    this.btnFormat24hEl.textContent = copy.format24h;
+    this.btnFormat12hEl.textContent = copy.format12h;
+    this.labelLangEl.textContent = copy.langLabel;
+    this.labelThemeEl.textContent = copy.themeLabel;
+    this.btnLightEl.textContent = copy.themeLight;
+    this.btnDarkEl.textContent = copy.themeDark;
+    this.knobEl.setAttribute('aria-label', copy.crownAria);
+    this.knobEl.title = copy.crownAria;
+    this.drawerEl.setAttribute('aria-label', copy.drawerAria);
 
-    const buttons = this.drawerEl.querySelectorAll<HTMLButtonElement>('.seg-btn');
+    const buttons = this.drawerEl.querySelectorAll<HTMLButtonElement>('.rocker-btn');
     buttons.forEach((btn) => {
       const k = btn.dataset.setting as keyof ClockSettings;
       const v = btn.dataset.value;
@@ -214,12 +259,11 @@ class AuthorClockApp {
 
     const themeMeta = document.querySelector<HTMLMetaElement>('meta[name="theme-color"]');
     if (themeMeta) {
-      themeMeta.content = this.settings.theme === 'dark' ? '#121417' : '#e4e1d9';
+      themeMeta.content = this.settings.theme === 'dark' ? '#141312' : '#e6dfd2';
     }
   }
 
   private getCurrentDate(): Date {
-    // Allow deterministic preview via ?time=HH:MM strictly for testing/verification
     const params = new URLSearchParams(window.location.search);
     const override = params.get('time');
     if (override && /^([01]\d|2[0-3]):([0-5]\d)$/.test(override)) {
@@ -237,6 +281,7 @@ class AuthorClockApp {
     const minuteChanged = minuteKey !== this.lastMinuteKey;
     this.lastMinuteKey = minuteKey;
 
+    this.stageEl.dataset.phase = getDayPhase(now);
     this.timeEl.textContent = formatDisplayTime(now, this.settings.format, this.settings.lang);
     this.timeEl.dateTime = minuteKey;
 

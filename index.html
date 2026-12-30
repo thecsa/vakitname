@@ -3,86 +3,190 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="theme-color" content="#1e1c1a" />
-    <meta name="description" content="Author Clock — Günün her dakikasını gerçek kitap alıntılarıyla gösteren e-ink edebiyat saati." />
+    <meta name="theme-color" content="#e6dfd2" />
+    <meta
+      name="description"
+      content="Author Clock — Günün her dakikasını gerçek kitap alıntılarıyla gösteren masif ahşap ve pirinç e-ink edebiyat saati."
+    />
     <link rel="manifest" href="./manifest.webmanifest" />
     <link rel="icon" type="image/svg+xml" href="./icon.svg" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
-      href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,700;1,6..72,400&display=swap"
+      href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;0,6..72,700;1,6..72,400&display=swap"
       rel="stylesheet"
     />
     <title>Author Clock</title>
   </head>
   <body>
-    <main class="stage" id="app" data-theme="light">
-      <div class="clock-assembly">
-        <div class="clock-body" role="region" aria-label="Author Clock">
-          <div class="clock-bezel">
-            <div class="eink-screen" id="eink-screen">
-              <div class="eink-grain" aria-hidden="true"></div>
+    <!-- Inline SVG procedural material textures (horizontal white-oak & walnut wood, plaster wall, e-paper fiber) -->
+    <svg class="svg-defs" width="0" height="0" aria-hidden="true" focusable="false">
+      <defs>
+        <!-- Natural horizontal white-oak wood grain -->
+        <filter id="oak-grain" x="-5%" y="-5%" width="110%" height="110%">
+          <feTurbulence
+            type="fractalNoise"
+            baseFrequency="0.014 0.16"
+            numOctaves="5"
+            seed="11"
+            result="grain"
+          />
+          <feColorMatrix
+            type="matrix"
+            values="
+              0.30 0    0    0 0.64
+              0.21 0    0    0 0.46
+              0.10 0    0    0 0.25
+              0    0    0    0.42 0"
+            in="grain"
+          />
+        </filter>
 
-              <header class="screen-header">
-                <time class="clock-time" id="clock-time" aria-live="polite">--:--</time>
-              </header>
+        <!-- Warm American walnut grain for night mode -->
+        <filter id="walnut-grain" x="-5%" y="-5%" width="110%" height="110%">
+          <feTurbulence
+            type="fractalNoise"
+            baseFrequency="0.013 0.15"
+            numOctaves="5"
+            seed="23"
+            result="grain"
+          />
+          <feColorMatrix
+            type="matrix"
+            values="
+              0.24 0    0    0 0.30
+              0.15 0    0    0 0.19
+              0.08 0    0    0 0.11
+              0    0    0    0.48 0"
+            in="grain"
+          />
+        </filter>
+      </defs>
+    </svg>
 
-              <section class="quote-area" aria-live="polite">
-                <blockquote class="quote-text" id="quote-text"></blockquote>
-              </section>
+    <main class="studio" id="app" data-theme="light" data-phase="day">
+      <!-- Architectural wall grain, soft circadian window gobo light, and stone/oak desk shelf -->
+      <div class="studio-texture" aria-hidden="true"></div>
+      <div class="ambient-light" aria-hidden="true"></div>
+      <div class="window-gobo" aria-hidden="true"></div>
+      <div class="desk-plane" aria-hidden="true">
+        <div class="desk-lip"></div>
+      </div>
 
-              <footer class="quote-meta" id="quote-meta">
-                <div class="meta-rule" aria-hidden="true"></div>
-                <div class="meta-author" id="quote-author"></div>
-                <div class="meta-title" id="quote-title"></div>
-              </footer>
+      <div class="clock-rig" id="clock-rig">
+        <!-- Multi-layered physical tabletop shadows + warm brass bounce reflection -->
+        <div class="desk-shadow-cast" aria-hidden="true"></div>
+        <div class="desk-shadow-contact" aria-hidden="true"></div>
+        <div class="cradle-desk-reflection" aria-hidden="true"></div>
+
+        <div class="object-stack">
+          <!-- Solid wood enclosure + absolute side-mounted brass crown so cradle aligns 0.0px centered -->
+          <div class="clock-chassis">
+            <article class="clock-enclosure" aria-label="Author Clock">
+              <div class="wood-laminate" aria-hidden="true"></div>
+              <div class="wood-grain-layer" aria-hidden="true"></div>
+              <div class="wood-sheen-layer" aria-hidden="true"></div>
+              <div class="wood-chamfer-light" aria-hidden="true"></div>
+
+              <div class="bezel-outer">
+                <div class="bezel-slope">
+                  <div class="screen-recess">
+                    <div class="eink-screen" id="eink-screen">
+                      <div class="eink-fiber" aria-hidden="true"></div>
+                      <div class="eink-ambient-sheen" aria-hidden="true"></div>
+                      <div class="eink-flash-veil" aria-hidden="true"></div>
+
+                      <header class="screen-header">
+                        <time class="clock-time" id="clock-time" aria-live="polite">--:--</time>
+                      </header>
+
+                      <section class="quote-stage" aria-live="polite">
+                        <blockquote class="quote-text" id="quote-text"></blockquote>
+                      </section>
+
+                      <footer class="quote-attribution" id="quote-meta">
+                        <span class="attr-hairline" aria-hidden="true"></span>
+                        <span class="attr-author" id="quote-author"></span>
+                        <cite class="attr-title" id="quote-title"></cite>
+                      </footer>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="brand-deboss" aria-hidden="true">AUTHOR CLOCK</div>
+              </div>
+            </article>
+
+            <!-- Tactile knurled horology brass crown (sole interactive trigger) -->
+            <button
+              type="button"
+              class="brass-crown"
+              id="brass-knob"
+              aria-label="Saat ayarlarını aç"
+              aria-expanded="false"
+              aria-controls="settings-drawer"
+              title="Saat ayarlarını aç"
+            >
+              <span class="crown-collar" aria-hidden="true"></span>
+              <span class="crown-stem" aria-hidden="true"></span>
+              <span class="crown-wheel" aria-hidden="true">
+                <span class="crown-fluting"></span>
+                <span class="crown-specular"></span>
+              </span>
+            </button>
+          </div>
+
+          <!-- Weighted solid brushed-brass cradle base (Vol. 1 industrial signature) -->
+          <div class="brass-cradle" aria-hidden="true">
+            <div class="cradle-top-lip"></div>
+            <div class="cradle-body">
+              <div class="cradle-sheen"></div>
             </div>
-
-            <div class="brand-engrave" aria-hidden="true">AUTHOR CLOCK</div>
+            <div class="cradle-felt"></div>
           </div>
         </div>
 
-        <button
-          type="button"
-          class="brass-knob"
-          id="brass-knob"
-          aria-label="Ayarlar"
-          aria-expanded="false"
-          aria-controls="settings-drawer"
-          title="Ayarlar"
-        >
-          <span class="knob-neck" aria-hidden="true"></span>
-          <span class="knob-cap" aria-hidden="true"></span>
-        </button>
-
+        <!-- Tactile horology control card (opens cleanly beside/below, never over quote text) -->
         <aside
-          class="settings-drawer"
+          class="control-card"
           id="settings-drawer"
           role="dialog"
           aria-label="Saat ayarları"
           hidden
         >
-          <div class="setting-row">
-            <span class="setting-label" id="label-format">Saat</span>
-            <div class="segmented" role="group" aria-labelledby="label-format">
-              <button type="button" class="seg-btn" data-setting="format" data-value="24h" id="btn-format-24h">24s</button>
-              <button type="button" class="seg-btn" data-setting="format" data-value="12h">AM/PM</button>
+          <div class="control-row">
+            <span class="control-label" id="label-format">Saat biçimi</span>
+            <div class="rocker-group" role="group" aria-labelledby="label-format">
+              <button type="button" class="rocker-btn" data-setting="format" data-value="24h" id="btn-format-24h">
+                24 saat
+              </button>
+              <button type="button" class="rocker-btn" data-setting="format" data-value="12h" id="btn-format-12h">
+                AM · PM
+              </button>
             </div>
           </div>
 
-          <div class="setting-row">
-            <span class="setting-label" id="label-lang">Dil</span>
-            <div class="segmented" role="group" aria-labelledby="label-lang">
-              <button type="button" class="seg-btn" data-setting="lang" data-value="tr">TR</button>
-              <button type="button" class="seg-btn" data-setting="lang" data-value="en">EN</button>
+          <div class="control-divider" aria-hidden="true"></div>
+
+          <div class="control-row">
+            <span class="control-label" id="label-lang">Alıntı dili</span>
+            <div class="rocker-group" role="group" aria-labelledby="label-lang">
+              <button type="button" class="rocker-btn" data-setting="lang" data-value="tr">Türkçe</button>
+              <button type="button" class="rocker-btn" data-setting="lang" data-value="en">English</button>
             </div>
           </div>
 
-          <div class="setting-row">
-            <span class="setting-label" id="label-theme">Tema</span>
-            <div class="segmented" role="group" aria-labelledby="label-theme">
-              <button type="button" class="seg-btn" data-setting="theme" data-value="light" id="btn-theme-light">Açık</button>
-              <button type="button" class="seg-btn" data-setting="theme" data-value="dark" id="btn-theme-dark">Koyu</button>
+          <div class="control-divider" aria-hidden="true"></div>
+
+          <div class="control-row">
+            <span class="control-label" id="label-theme">Ekran</span>
+            <div class="rocker-group" role="group" aria-labelledby="label-theme">
+              <button type="button" class="rocker-btn" data-setting="theme" data-value="light" id="btn-theme-light">
+                Kâğıt
+              </button>
+              <button type="button" class="rocker-btn" data-setting="theme" data-value="dark" id="btn-theme-dark">
+                Gece
+              </button>
             </div>
           </div>
         </aside>

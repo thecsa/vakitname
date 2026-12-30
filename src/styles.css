@@ -1,68 +1,220 @@
 :root {
-  --font-serif: 'Newsreader', Georgia, 'Iowan Old Style', 'Palatino Linotype', 'Book Antiqua', serif;
-  --font-ui: -apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, sans-serif;
+  --font-book: 'Newsreader', 'Iowan Old Style', Georgia, 'Palatino Linotype', serif;
+  --font-ui: 'Instrument Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
 
-  /* Ambient tabletop / backdrop */
-  --stage-bg: radial-gradient(circle at 50% 35%, #f4f2ec 0%, #e4e1d9 68%, #d6d2c7 100%);
+  /* Live subtle material specular coordinates (updated smoothly on desktop hover) */
+  --ptr-x: 50%;
+  --ptr-y: 35%;
 
-  /* Wood enclosure */
-  --wood-base: #c79a63;
-  --wood-dark: #8e6132;
-  --wood-light: #e2be8a;
+  /* Architectural wall & stone/oak desk shelf — Daylight default */
+  --wall-top: #f2ece2;
+  --wall-mid: #e6dfd2;
+  --wall-bot: #d7cebe;
+  --desk-top: #dbd2c3;
+  --desk-mid: #cdc3b1;
+  --desk-bot: #bbb09c;
+  --desk-lip-light: rgba(255, 252, 245, 0.74);
+  --desk-lip-dark: rgba(88, 72, 52, 0.16);
 
-  /* Matte charcoal bezel */
-  --bezel-top: #313336;
+  /* Circadian ambient light beam & architectural window gobo */
+  --light-pos-x: 22%;
+  --light-pos-y: 10%;
+  --light-color: rgba(255, 250, 236, 0.8);
+  --light-secondary: rgba(232, 210, 174, 0.24);
+  --gobo-angle: -18deg;
+  --gobo-opacity: 0.34;
+  --cast-offset-x: 24px;
+
+  /* Solid white-oak enclosure */
+  --wood-hi: #e2c295;
+  --wood-mid: #c69c66;
+  --wood-lo: #9b703d;
+  --wood-deep: #6b4820;
+  --wood-filter: url(#oak-grain);
+  --wood-ply-light: rgba(255, 242, 216, 0.16);
+  --wood-ply-dark: rgba(88, 52, 16, 0.14);
+
+  /* Chamfered matte recycled-ABS charcoal bezel */
+  --bezel-hi: #343638;
   --bezel-mid: #232527;
-  --bezel-bot: #17181a;
+  --bezel-lo: #161719;
+  --bezel-slope-top: #1a1b1d;
+  --bezel-slope-bot: #303235;
+  --brand-ink: rgba(10, 11, 12, 0.68);
+  --brand-hi: rgba(255, 255, 255, 0.14);
 
-  /* E-Ink Paper Light */
-  --eink-bg: #e4e7e2;
-  --eink-bg-edge: #d8dcd6;
-  --eink-text: #454849;
-  --eink-strong: #151718;
-  --eink-meta: #3f4344;
-  --eink-rule: rgba(34, 38, 40, 0.2);
-  --eink-shadow: inset 0 2px 8px rgba(0, 0, 0, 0.26), inset 0 0 1px rgba(0, 0, 0, 0.35);
+  /* Carta E-Paper (Paper Light) */
+  --eink-center: #edefe9;
+  --eink-mid: #e4e7e0;
+  --eink-edge: #d8dcd4;
+  --eink-ink: #3a3d3f;
+  --eink-ink-bold: #121415;
+  --eink-meta: #494d4f;
+  --eink-hairline: rgba(34, 37, 39, 0.24);
+  --eink-recess-shadow:
+    inset 0 3px 9px rgba(15, 16, 17, 0.28),
+    inset 0 1px 2px rgba(15, 16, 17, 0.34),
+    inset 2px 0 6px rgba(15, 16, 17, 0.14),
+    inset -2px 0 6px rgba(15, 16, 17, 0.14),
+    inset 0 -2px 5px rgba(255, 255, 255, 0.4);
 
-  /* Drawer */
-  --drawer-bg: rgba(29, 31, 34, 0.94);
-  --drawer-border: rgba(212, 175, 90, 0.32);
-  --drawer-text: #ebe7df;
-  --drawer-muted: #a49f96;
-  --seg-bg: rgba(255, 255, 255, 0.08);
-  --seg-active-bg: #d4af5a;
-  --seg-active-text: #1b1812;
+  /* Solid Brushed Brass */
+  --brass-hi: #f3dc96;
+  --brass-mid: #cfa54e;
+  --brass-lo: #8d6822;
+  --brass-deep: #543b0e;
+  --brass-bounce: rgba(214, 170, 74, 0.28);
+
+  /* Tactile Control Card (Light) */
+  --card-bg: rgba(247, 244, 237, 0.94);
+  --card-border: rgba(138, 104, 42, 0.26);
+  --card-shadow:
+    0 20px 44px rgba(42, 32, 18, 0.16),
+    0 4px 12px rgba(42, 32, 18, 0.08),
+    inset 0 1px 0 rgba(255, 255, 255, 0.88);
+  --card-label: #615a4f;
+  --rocker-track: rgba(54, 46, 36, 0.08);
+  --rocker-text: #443e36;
+  --rocker-active-bg: #232527;
+  --rocker-active-text: #f4f0e7;
+  --card-divider: rgba(68, 56, 40, 0.1);
 }
 
-.stage[data-theme='dark'] {
-  --stage-bg: radial-gradient(circle at 50% 32%, #1d1f23 0%, #121417 65%, #0a0b0d 100%);
-
-  /* Slightly deeper warm walnut under dim light */
-  --wood-base: #9c7244;
-  --wood-dark: #5e3f1f;
-  --wood-light: #bc925e;
-
-  --bezel-top: #26282b;
-  --bezel-mid: #1a1c1e;
-  --bezel-bot: #101113;
-
-  /* Night E-Ink Ink Slate (inspired by reference #10) */
-  --eink-bg: #18212b;
-  --eink-bg-edge: #121921;
-  --eink-text: #b7c2cd;
-  --eink-strong: #f6f3ec;
-  --eink-meta: #9aa7b4;
-  --eink-rule: rgba(226, 232, 240, 0.2);
-  --eink-shadow: inset 0 2px 10px rgba(0, 0, 0, 0.55), inset 0 0 1px rgba(255, 255, 255, 0.05);
-
-  --drawer-bg: rgba(18, 22, 28, 0.96);
-  --drawer-border: rgba(212, 175, 90, 0.28);
+/* ================================
+   CIRCADIAN LIGHTING PHASES (LIGHT)
+   ================================ */
+.studio[data-theme='light'][data-phase='dawn'] {
+  --wall-top: #f4ebe5;
+  --wall-mid: #e8ddd6;
+  --wall-bot: #d9ccc3;
+  --light-pos-x: 12%;
+  --light-pos-y: 16%;
+  --light-color: rgba(255, 236, 218, 0.74);
+  --light-secondary: rgba(226, 184, 168, 0.22);
+  --gobo-angle: -26deg;
+  --gobo-opacity: 0.36;
+  --cast-offset-x: 34px;
 }
 
-* {
+.studio[data-theme='light'][data-phase='golden'] {
+  --wall-top: #f2e5d2;
+  --wall-mid: #e5d4ba;
+  --wall-bot: #d3bfa0;
+  --desk-top: #d8c8b0;
+  --desk-mid: #c8b69b;
+  --desk-bot: #b6a183;
+  --light-pos-x: 84%;
+  --light-pos-y: 16%;
+  --light-color: rgba(255, 220, 162, 0.66);
+  --light-secondary: rgba(218, 148, 72, 0.24);
+  --gobo-angle: 22deg;
+  --gobo-opacity: 0.42;
+  --cast-offset-x: -34px;
+}
+
+.studio[data-theme='light'][data-phase='night'] {
+  --wall-top: #e7dfd3;
+  --wall-mid: #dbd2c2;
+  --wall-bot: #cabfae;
+  --light-pos-x: 50%;
+  --light-pos-y: 4%;
+  --light-color: rgba(255, 228, 180, 0.56);
+  --light-secondary: rgba(196, 154, 96, 0.16);
+  --gobo-opacity: 0.08;
+  --cast-offset-x: 0px;
+}
+
+/* ================================
+   NIGHT STUDY & WARM PAPERWHITE DARK
+   ================================ */
+.studio[data-theme='dark'] {
+  --wall-top: #1d1a17;
+  --wall-mid: #141311;
+  --wall-bot: #0c0b0a;
+  --desk-top: #1c1915;
+  --desk-mid: #14110f;
+  --desk-bot: #0a0908;
+  --desk-lip-light: rgba(238, 198, 126, 0.16);
+  --desk-lip-dark: rgba(0, 0, 0, 0.74);
+
+  /* Warm brass desk-lamp pool from above */
+  --light-pos-x: 50%;
+  --light-pos-y: 3%;
+  --light-color: rgba(245, 200, 122, 0.2);
+  --light-secondary: rgba(196, 140, 68, 0.09);
+  --gobo-opacity: 0;
+  --cast-offset-x: 0px;
+
+  /* Rich American Walnut under warm lamp light */
+  --wood-hi: #ac7e4c;
+  --wood-mid: #7e5630;
+  --wood-lo: #53361c;
+  --wood-deep: #2c1b0c;
+  --wood-filter: url(#walnut-grain);
+  --wood-ply-light: rgba(245, 210, 156, 0.12);
+  --wood-ply-dark: rgba(20, 10, 3, 0.26);
+
+  --bezel-hi: #292a2c;
+  --bezel-mid: #1a1b1d;
+  --bezel-lo: #0f1011;
+  --bezel-slope-top: #111214;
+  --bezel-slope-bot: #27282b;
+  --brand-ink: rgba(242, 224, 188, 0.2);
+  --brand-hi: rgba(0, 0, 0, 0.85);
+
+  /* Warm Night E-Paper (deep slate ink + warm ivory typography) */
+  --eink-center: #1a212a;
+  --eink-mid: #141a22;
+  --eink-edge: #0f141b;
+  --eink-ink: #bcc5cd;
+  --eink-ink-bold: #f8f2e4;
+  --eink-meta: #9aa5b0;
+  --eink-hairline: rgba(242, 232, 210, 0.22);
+  --eink-recess-shadow:
+    inset 0 4px 12px rgba(0, 0, 0, 0.68),
+    inset 0 1px 2px rgba(0, 0, 0, 0.8),
+    inset 2px 0 7px rgba(0, 0, 0, 0.35),
+    inset -2px 0 7px rgba(0, 0, 0, 0.35),
+    inset 0 -1px 4px rgba(246, 224, 178, 0.08);
+
+  --brass-hi: #ebd082;
+  --brass-mid: #b98f3d;
+  --brass-lo: #75541a;
+  --brass-deep: #3d2a09;
+  --brass-bounce: rgba(232, 186, 86, 0.22);
+
+  /* Tactile Control Card (Dark) */
+  --card-bg: rgba(24, 24, 25, 0.95);
+  --card-border: rgba(214, 174, 92, 0.26);
+  --card-shadow:
+    0 24px 50px rgba(0, 0, 0, 0.56),
+    0 6px 14px rgba(0, 0, 0, 0.36),
+    inset 0 1px 0 rgba(255, 240, 205, 0.08);
+  --card-label: #a09a90;
+  --rocker-track: rgba(255, 255, 255, 0.06);
+  --rocker-text: #d8d2c7;
+  --rocker-active-bg: #d6af58;
+  --rocker-active-text: #18140d;
+  --card-divider: rgba(255, 242, 214, 0.08);
+}
+
+/* ================================
+   RESET & BASE
+   ================================ */
+*,
+*::before,
+*::after {
   box-sizing: border-box;
   margin: 0;
   padding: 0;
+}
+
+.svg-defs {
+  position: absolute;
+  width: 0;
+  height: 0;
+  overflow: hidden;
+  pointer-events: none;
 }
 
 html,
@@ -70,158 +222,476 @@ body {
   width: 100%;
   height: 100%;
   overflow: hidden;
-  background: #141517;
+  background: #141312;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 }
 
-.stage {
+/* ================================
+   STUDIO STAGE, GOBO LIGHT & DESK
+   ================================ */
+.studio {
+  position: relative;
   width: 100%;
   height: 100%;
   display: grid;
   place-items: center;
-  padding: clamp(16px, 4vw, 48px);
-  background: var(--stage-bg);
-  transition: background 0.45s ease;
+  padding: clamp(20px, 4vw, 56px);
+  background: linear-gradient(180deg, var(--wall-top) 0%, var(--wall-mid) 58%, var(--wall-bot) 100%);
+  transition: background 0.7s ease;
+  overflow: hidden;
 }
 
-.clock-assembly {
+/* Subtle lime-plaster studio wall texture (tileable SVG data-URI — zero full-screen filter artifact) */
+.studio-texture {
+  position: absolute;
+  inset: 0;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.65' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.5'/%3E%3C/svg%3E");
+  background-repeat: repeat;
+  opacity: 0.045;
+  mix-blend-mode: multiply;
+  pointer-events: none;
+}
+
+.studio[data-theme='dark'] .studio-texture {
+  opacity: 0.055;
+  mix-blend-mode: screen;
+}
+
+/* Directional circadian sunlight / overhead study lamp */
+.ambient-light {
+  position: absolute;
+  inset: -12%;
+  pointer-events: none;
+  background:
+    radial-gradient(
+      ellipse 60% 52% at var(--light-pos-x) var(--light-pos-y),
+      var(--light-color) 0%,
+      var(--light-secondary) 45%,
+      transparent 76%
+    );
+  transition: background 0.9s ease;
+}
+
+/* Soft architectural window-pane gobo sunbeam on the wall during daylight/dawn/golden hour */
+.window-gobo {
+  position: absolute;
+  inset: -20%;
+  pointer-events: none;
+  opacity: var(--gobo-opacity);
+  background:
+    linear-gradient(
+      var(--gobo-angle),
+      transparent 16%,
+      rgba(255, 250, 238, 0.45) 26%,
+      rgba(255, 250, 238, 0.42) 39%,
+      transparent 43%,
+      transparent 46%,
+      rgba(255, 250, 238, 0.34) 50%,
+      rgba(255, 250, 238, 0.28) 62%,
+      transparent 74%
+    );
+  filter: blur(46px);
+  transition: opacity 0.9s ease;
+}
+
+/* Architectural desk / bookshelf plane the brass cradle rests upon */
+.desk-plane {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 31%;
+  pointer-events: none;
+  background: linear-gradient(180deg, var(--desk-top) 0%, var(--desk-mid) 44%, var(--desk-bot) 100%);
+  box-shadow: inset 0 1px 0 var(--desk-lip-light);
+  transition: background 0.7s ease;
+}
+
+.desk-lip {
+  position: absolute;
+  top: -1px;
+  left: 0;
+  right: 0;
+  height: 2px;
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    var(--desk-lip-dark) 12%,
+    var(--desk-lip-dark) 88%,
+    transparent 100%
+  );
+}
+
+/* ================================
+   CLOCK RIG & DESK SHADOWS
+   ================================ */
+.clock-rig {
   position: relative;
+  z-index: 2;
   display: flex;
   align-items: center;
   justify-content: center;
   max-width: 100%;
   max-height: 100%;
+  transform: translateY(-2.5%);
+  transition: transform 0.36s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* Optically center object + control card together on wide desktops when open */
+.clock-rig.drawer-open {
+  transform: translate(-112px, -2.5%);
+}
+
+.object-stack {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+/* Chassis wraps ONLY the wood enclosure; brass crown mounts absolutely on its right flank */
+.clock-chassis {
+  position: relative;
+  z-index: 3;
+  display: flex;
+  align-items: center;
+}
+
+/* Realistic multi-layered tabletop shadows anchored beneath the brass cradle */
+.desk-shadow-cast {
+  position: absolute;
+  bottom: -24px;
+  left: 50%;
+  width: 92%;
+  height: 46px;
+  transform: translateX(calc(-50% + var(--cast-offset-x)));
+  border-radius: 50%;
+  background: radial-gradient(
+    ellipse at center,
+    rgba(28, 20, 10, 0.32) 0%,
+    rgba(28, 20, 10, 0.14) 50%,
+    transparent 76%
+  );
+  filter: blur(12px);
+  pointer-events: none;
+  z-index: 1;
+  transition: transform 0.9s ease, opacity 0.7s ease;
+}
+
+.desk-shadow-contact {
+  position: absolute;
+  bottom: -5px;
+  left: 50%;
+  width: 72%;
+  height: 12px;
+  transform: translateX(-50%);
+  border-radius: 50%;
+  background: radial-gradient(
+    ellipse at center,
+    rgba(12, 9, 5, 0.58) 0%,
+    rgba(12, 9, 5, 0.28) 58%,
+    transparent 86%
+  );
+  filter: blur(3px);
+  pointer-events: none;
+  z-index: 2;
+}
+
+/* Subtle warm metallic bounce reflection from the brass cradle onto the desk plane */
+.cradle-desk-reflection {
+  position: absolute;
+  bottom: -17px;
+  left: 50%;
+  width: 64%;
+  height: 14px;
+  transform: translateX(-50%);
+  border-radius: 50%;
+  background: radial-gradient(
+    ellipse at 50% 20%,
+    var(--brass-bounce) 0%,
+    transparent 74%
+  );
+  filter: blur(6px);
+  pointer-events: none;
+  z-index: 1;
+}
+
+.studio[data-theme='dark'] .desk-shadow-cast {
+  background: radial-gradient(
+    ellipse at center,
+    rgba(0, 0, 0, 0.74) 0%,
+    rgba(0, 0, 0, 0.36) 55%,
+    transparent 78%
+  );
+}
+
+.studio[data-theme='dark'] .desk-shadow-contact {
+  background: radial-gradient(
+    ellipse at center,
+    rgba(0, 0, 0, 0.92) 0%,
+    rgba(0, 0, 0, 0.55) 60%,
+    transparent 88%
+  );
 }
 
 /* ================================
-   PHYSICAL WOOD + MATTE BEZEL BODY
+   SOLID OAK / WALNUT ENCLOSURE
    ================================ */
-.clock-body {
+.clock-enclosure {
   position: relative;
-  width: min(84vw, 720px);
-  aspect-ratio: 1.46 / 1;
-  max-height: 84vh;
-  padding: clamp(11px, 1.55vw, 18px);
-  border-radius: clamp(32px, 5vw, 56px);
-
-  /* Layered natural wood grain */
-  background:
-    repeating-linear-gradient(
-      92deg,
-      rgba(95, 58, 22, 0.14) 0px,
-      rgba(95, 58, 22, 0.14) 2px,
-      transparent 2px,
-      transparent 7px,
-      rgba(255, 234, 198, 0.12) 7px,
-      rgba(255, 234, 198, 0.12) 9px,
-      transparent 9px,
-      transparent 16px
-    ),
-    repeating-linear-gradient(
-      3deg,
-      rgba(120, 74, 30, 0.08) 0px,
-      rgba(120, 74, 30, 0.08) 4px,
-      transparent 4px,
-      transparent 13px
-    ),
-    linear-gradient(
-      145deg,
-      var(--wood-light) 0%,
-      var(--wood-base) 42%,
-      var(--wood-dark) 100%
-    );
-
+  width: min(82vw, 680px);
+  aspect-ratio: 1.44 / 1;
+  max-height: 74vh;
+  padding: clamp(13px, 1.85vw, 20px);
+  border-radius: clamp(34px, 4.8vw, 54px);
+  background: linear-gradient(
+    148deg,
+    var(--wood-hi) 0%,
+    var(--wood-mid) 44%,
+    var(--wood-lo) 82%,
+    var(--wood-deep) 100%
+  );
   box-shadow:
-    0 28px 60px rgba(0, 0, 0, 0.28),
-    0 8px 18px rgba(0, 0, 0, 0.18),
-    inset 0 2px 3px rgba(255, 245, 225, 0.42),
-    inset 0 -3px 5px rgba(52, 30, 10, 0.45);
-
+    0 24px 48px rgba(18, 12, 6, 0.24),
+    0 6px 14px rgba(18, 12, 6, 0.16),
+    inset 0 2px 3px rgba(255, 248, 232, 0.45),
+    inset 2px 0 4px rgba(255, 244, 218, 0.22),
+    inset -2px -4px 7px rgba(46, 26, 8, 0.52);
+  overflow: hidden;
   user-select: none;
   -webkit-user-select: none;
   pointer-events: none;
-  transition: box-shadow 0.45s ease;
+  transition: box-shadow 0.6s ease;
 }
 
-.clock-bezel {
+/* Subtle horizontal laminated bamboo/oak end-grain strata (authentic to physical Author Clock) */
+.wood-laminate {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background:
+    repeating-linear-gradient(
+      0deg,
+      var(--wood-ply-dark) 0px,
+      transparent 1.5px,
+      transparent 5.5px,
+      var(--wood-ply-light) 6.5px,
+      transparent 8px,
+      transparent 13px
+    );
+  opacity: 0.72;
+  pointer-events: none;
+}
+
+/* Procedural SVG organic horizontal wood grain overlay */
+.wood-grain-layer {
+  position: absolute;
+  inset: -4px;
+  border-radius: inherit;
+  filter: var(--wood-filter);
+  opacity: 0.92;
+  mix-blend-mode: multiply;
+  pointer-events: none;
+}
+
+.studio[data-theme='dark'] .wood-grain-layer {
+  opacity: 0.85;
+}
+
+/* Subtle live specular sheen reacting to ambient pointer angle */
+.wood-sheen-layer {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: radial-gradient(
+    circle 520px at var(--ptr-x) var(--ptr-y),
+    rgba(255, 248, 228, 0.18) 0%,
+    transparent 62%
+  );
+  pointer-events: none;
+}
+
+.studio[data-theme='dark'] .wood-sheen-layer {
+  background: radial-gradient(
+    circle 460px at var(--ptr-x) var(--ptr-y),
+    rgba(255, 224, 166, 0.12) 0%,
+    transparent 60%
+  );
+}
+
+/* CNC machined bevel rim highlight */
+.wood-chamfer-light {
+  position: absolute;
+  inset: 1px;
+  border-radius: inherit;
+  border: 1.5px solid transparent;
+  background:
+    linear-gradient(148deg, rgba(255, 248, 232, 0.4) 0%, transparent 32%, transparent 68%, rgba(30, 16, 4, 0.46) 100%)
+    border-box;
+  -webkit-mask: linear-gradient(#fff 0 0) padding-box, linear-gradient(#fff 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+  pointer-events: none;
+}
+
+/* ================================
+   CHAMFERED MATTE ANTHRACITE BEZEL
+   ================================ */
+.bezel-outer {
   position: relative;
+  z-index: 2;
   width: 100%;
   height: 100%;
-  padding: clamp(24px, 4.4%, 44px) clamp(26px, 5.2%, 50px) clamp(32px, 5.8%, 54px);
-  border-radius: clamp(24px, 3.8vw, 42px);
-  background: linear-gradient(165deg, var(--bezel-top) 0%, var(--bezel-mid) 52%, var(--bezel-bot) 100%);
+  padding: clamp(22px, 4.2%, 38px) clamp(24px, 4.8%, 44px) clamp(32px, 5.8%, 50px);
+  border-radius: clamp(23px, 3.3vw, 37px);
+  background: linear-gradient(164deg, var(--bezel-hi) 0%, var(--bezel-mid) 48%, var(--bezel-lo) 100%);
   box-shadow:
+    0 1px 2px rgba(255, 242, 215, 0.24),
+    0 -1px 2px rgba(28, 16, 5, 0.55),
     inset 0 1px 1px rgba(255, 255, 255, 0.14),
-    inset 0 -2px 6px rgba(0, 0, 0, 0.65),
-    0 1px 2px rgba(0, 0, 0, 0.55);
+    inset 0 -2px 6px rgba(0, 0, 0, 0.65);
   display: flex;
   flex-direction: column;
 }
 
-/* Subtle debossed "AUTHOR CLOCK" wordmark on lower bezel */
-.brand-engrave {
+.bezel-slope {
+  flex: 1;
+  width: 100%;
+  height: 100%;
+  padding: clamp(4px, 0.7vw, 7px);
+  border-radius: clamp(13px, 1.8vw, 19px);
+  background: linear-gradient(180deg, var(--bezel-slope-top) 0%, #101113 48%, var(--bezel-slope-bot) 100%);
+  box-shadow:
+    inset 0 2px 4px rgba(0, 0, 0, 0.74),
+    0 1px 0 rgba(255, 255, 255, 0.09);
+  display: flex;
+}
+
+.screen-recess {
+  flex: 1;
+  width: 100%;
+  height: 100%;
+  border-radius: clamp(9px, 1.3vw, 14px);
+  overflow: hidden;
+  display: flex;
+}
+
+/* Laser-debossed wordmark centered on lower bezel */
+.brand-deboss {
   position: absolute;
-  bottom: clamp(8px, 1.8%, 16px);
+  bottom: clamp(8px, 1.9%, 15px);
   left: 50%;
   transform: translateX(-50%);
-  font-family: var(--font-serif);
-  font-size: clamp(9px, 1.15vw, 12px);
-  letter-spacing: 0.22em;
+  font-family: var(--font-book);
+  font-size: clamp(8.5px, 1.05vw, 11px);
   font-weight: 500;
-  color: rgba(10, 11, 12, 0.72);
-  text-shadow: 0 1px 0 rgba(255, 255, 255, 0.08);
+  letter-spacing: 0.28em;
+  color: var(--brand-ink);
+  text-shadow: 0 1px 0 var(--brand-hi);
   white-space: nowrap;
 }
 
 /* ================================
-   E-INK DISPLAY SURFACE
+   CARTA E-PAPER DISPLAY
    ================================ */
 .eink-screen {
   position: relative;
   flex: 1;
   width: 100%;
   height: 100%;
-  border-radius: clamp(10px, 1.5vw, 16px);
-  padding: clamp(16px, 3.2%, 30px) clamp(20px, 4.5%, 42px) clamp(16px, 3%, 26px);
-  background: radial-gradient(ellipse at 50% 45%, var(--eink-bg) 0%, var(--eink-bg-edge) 100%);
-  box-shadow: var(--eink-shadow);
+  padding: clamp(16px, 3.6%, 28px) clamp(24px, 5.4%, 46px) clamp(16px, 3.4%, 26px);
+  background: radial-gradient(
+    ellipse 86% 80% at 50% 42%,
+    var(--eink-center) 0%,
+    var(--eink-mid) 62%,
+    var(--eink-edge) 100%
+  );
+  box-shadow: var(--eink-recess-shadow);
   display: flex;
   flex-direction: column;
   justify-content: space-between;
   overflow: hidden;
-  transition: background 0.45s ease, color 0.45s ease, box-shadow 0.45s ease;
+  transition: background 0.55s ease, box-shadow 0.55s ease;
 }
 
-/* Subtle e-ink micro-paper grain */
-.eink-grain {
+.eink-fiber {
   position: absolute;
   inset: 0;
-  opacity: 0.055;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='p'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23p)' opacity='0.55'/%3E%3C/svg%3E");
+  background-repeat: repeat;
+  opacity: 0.065;
+  mix-blend-mode: multiply;
   pointer-events: none;
-  background-image: radial-gradient(rgba(0, 0, 0, 0.5) 0.55px, transparent 0.55px);
-  background-size: 4px 4px;
 }
 
-.stage[data-theme='dark'] .eink-grain {
-  opacity: 0.04;
-  background-image: radial-gradient(rgba(255, 255, 255, 0.35) 0.55px, transparent 0.55px);
+.studio[data-theme='dark'] .eink-fiber {
+  opacity: 0.045;
+  mix-blend-mode: screen;
 }
 
-/* E-ink minute transition pulse */
+.eink-ambient-sheen {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(
+    132deg,
+    rgba(255, 255, 255, 0.16) 0%,
+    transparent 42%,
+    rgba(0, 0, 0, 0.04) 100%
+  );
+}
+
+.studio[data-theme='dark'] .eink-ambient-sheen {
+  background: radial-gradient(
+    ellipse 90% 60% at 50% 0%,
+    rgba(248, 218, 158, 0.065) 0%,
+    transparent 70%
+  );
+}
+
+/* Authentic electrophoretic two-phase e-ink flash veil */
+.eink-flash-veil {
+  position: absolute;
+  inset: 0;
+  z-index: 6;
+  pointer-events: none;
+  opacity: 0;
+  background: var(--eink-ink-bold);
+}
+
+.eink-screen.refreshing .eink-flash-veil {
+  animation: epaperFlash 0.34s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
 .eink-screen.refreshing .quote-text,
-.eink-screen.refreshing .quote-meta,
+.eink-screen.refreshing .quote-attribution,
 .eink-screen.refreshing .clock-time {
-  animation: einkPulse 0.34s ease;
+  animation: epaperSettle 0.36s ease-out;
 }
 
-@keyframes einkPulse {
+@keyframes epaperFlash {
   0% {
-    opacity: 1;
+    opacity: 0;
   }
-  38% {
+  28% {
     opacity: 0.14;
-    filter: contrast(1.4);
+  }
+  58% {
+    opacity: 0.03;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
+@keyframes epaperSettle {
+  0% {
+    opacity: 0.85;
+  }
+  32% {
+    opacity: 0.22;
+    filter: contrast(1.35);
   }
   100% {
     opacity: 1;
@@ -229,9 +699,10 @@ body {
   }
 }
 
+/* Screen typography */
 .screen-header {
   position: relative;
-  z-index: 1;
+  z-index: 2;
   display: flex;
   justify-content: center;
   align-items: center;
@@ -239,196 +710,319 @@ body {
 }
 
 .clock-time {
-  font-family: var(--font-serif);
-  font-size: clamp(14px, 2.05vw, 21px);
+  font-family: var(--font-book);
+  font-size: clamp(14px, 1.9vw, 19.5px);
   font-weight: 700;
-  letter-spacing: 0.02em;
-  color: var(--eink-strong);
+  letter-spacing: 0.035em;
+  color: var(--eink-ink-bold);
   font-variant-numeric: tabular-nums;
+  font-optical-sizing: auto;
 }
 
-.quote-area {
+.quote-stage {
   position: relative;
-  z-index: 1;
+  z-index: 2;
   flex: 1;
   display: flex;
   align-items: center;
-  padding: clamp(8px, 2%, 18px) 0;
+  padding: clamp(10px, 2.4%, 20px) 0;
   overflow: hidden;
 }
 
 .quote-text {
-  font-family: var(--font-serif);
+  width: 100%;
+  font-family: var(--font-book);
   font-weight: 400;
-  line-height: 1.38;
-  color: var(--eink-text);
+  font-optical-sizing: auto;
+  color: var(--eink-ink);
   text-align: left;
   text-wrap: pretty;
-  hyphens: auto;
-  width: 100%;
+  hanging-punctuation: first last;
+  hyphens: none;
+  word-break: normal;
+}
+
+/* Generous editorial book presence on desktop */
+.quote-text[data-tier='xs'] {
+  font-size: clamp(22px, 3.45vw, 35px);
+  line-height: 1.3;
 }
 
 .quote-text[data-tier='short'] {
-  font-size: clamp(19px, 3.15vw, 31px);
-  line-height: 1.34;
+  font-size: clamp(19.5px, 2.95vw, 30px);
+  line-height: 1.35;
 }
 
 .quote-text[data-tier='medium'] {
-  font-size: clamp(16px, 2.5vw, 25px);
+  font-size: clamp(17px, 2.42vw, 25px);
   line-height: 1.38;
 }
 
 .quote-text[data-tier='long'] {
-  font-size: clamp(14px, 2vw, 20.5px);
+  font-size: clamp(14.5px, 1.95vw, 20.5px);
   line-height: 1.4;
 }
 
 .quote-text[data-tier='xlong'] {
-  font-size: clamp(12.5px, 1.65vw, 17px);
-  line-height: 1.42;
+  font-size: clamp(13.5px, 1.72vw, 18px);
+  line-height: 1.4;
 }
 
 .quote-text strong {
   font-weight: 700;
-  color: var(--eink-strong);
+  color: var(--eink-ink-bold);
 }
 
-.quote-meta {
+.quote-attribution {
   position: relative;
-  z-index: 1;
+  z-index: 2;
   flex-shrink: 0;
   display: flex;
   flex-direction: column;
   align-items: flex-end;
   text-align: right;
   gap: 2px;
-  font-family: var(--font-serif);
+  font-family: var(--font-book);
   color: var(--eink-meta);
 }
 
-.meta-rule {
+.attr-hairline {
   display: none;
-  width: 34px;
+  width: 30px;
   height: 1px;
-  background: var(--eink-rule);
+  background: var(--eink-hairline);
   margin-bottom: 6px;
 }
 
-.meta-author {
-  font-size: clamp(13px, 1.8vw, 18.5px);
+.attr-author {
+  font-size: clamp(13px, 1.65vw, 17.5px);
   font-weight: 500;
-  line-height: 1.25;
+  line-height: 1.24;
+  color: var(--eink-ink-bold);
+  opacity: 0.86;
 }
 
-.meta-title {
-  font-size: clamp(12.5px, 1.7vw, 17.5px);
+.attr-title {
+  font-size: clamp(12.5px, 1.55vw, 16.5px);
   font-style: italic;
   font-weight: 400;
-  line-height: 1.25;
-  opacity: 0.92;
+  line-height: 1.24;
+  opacity: 0.88;
 }
 
 /* ================================
-   KNURLED BRASS KNOB (ONLY CONTROL)
+   WEIGHTED SOLID BRASS CRADLE BASE
    ================================ */
-.brass-knob {
+.brass-cradle {
   position: relative;
-  z-index: 20;
+  z-index: 2;
+  width: 68%;
+  margin-top: -5px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  pointer-events: none;
+}
+
+.cradle-top-lip {
+  width: 96%;
+  height: 4px;
+  border-radius: 2px 2px 0 0;
+  background: linear-gradient(
+    90deg,
+    var(--brass-deep) 0%,
+    var(--brass-mid) 16%,
+    var(--brass-hi) 46%,
+    var(--brass-mid) 82%,
+    var(--brass-deep) 100%
+  );
+  opacity: 0.86;
+}
+
+.cradle-body {
+  position: relative;
+  overflow: hidden;
+  width: 100%;
+  height: clamp(12px, 1.85vw, 18px);
+  border-radius: 2px 2px 9px 9px;
+  background:
+    repeating-linear-gradient(
+      90deg,
+      rgba(255, 248, 220, 0.08) 0px,
+      rgba(255, 248, 220, 0.08) 1px,
+      transparent 1px,
+      transparent 3px
+    ),
+    linear-gradient(
+      90deg,
+      var(--brass-lo) 0%,
+      var(--brass-mid) 14%,
+      var(--brass-hi) 34%,
+      var(--brass-mid) 56%,
+      var(--brass-hi) 76%,
+      var(--brass-lo) 94%,
+      var(--brass-deep) 100%
+    );
+  box-shadow:
+    inset 0 2px 2px rgba(42, 28, 6, 0.45),
+    inset 0 -2px 3px rgba(64, 44, 10, 0.48),
+    0 4px 10px rgba(24, 16, 6, 0.28);
+}
+
+/* Live brushed-brass specular glint moving softly with pointer */
+.cradle-sheen {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(
+    ellipse 34% 140% at var(--ptr-x) 50%,
+    rgba(255, 250, 224, 0.45) 0%,
+    transparent 70%
+  );
+}
+
+.cradle-felt {
+  width: 93%;
+  height: 3px;
+  border-radius: 0 0 4px 4px;
+  background: #1b1815;
+}
+
+/* ================================
+   HOROLOGY KNURLED BRASS CROWN
+   (Absolute flank mount -> 0px center drift!)
+   ================================ */
+.brass-crown {
+  position: absolute;
+  left: calc(100% - 3px);
+  top: 50%;
+  transform: translateY(-50%);
+  z-index: 10;
   display: flex;
   align-items: center;
-  margin-left: -4px;
   border: none;
   background: transparent;
+  padding: 14px 8px 14px 0;
   cursor: pointer;
-  padding: 12px 6px 12px 0;
   outline: none;
   -webkit-tap-highlight-color: transparent;
 }
 
-.knob-neck {
-  width: 7px;
-  height: clamp(32px, 5vw, 44px);
-  background: linear-gradient(180deg, #6e521e 0%, #c69f48 35%, #8a6927 72%, #4a3511 100%);
+.crown-collar {
+  width: 4px;
+  height: clamp(38px, 5.4vw, 50px);
   border-radius: 0 2px 2px 0;
+  background: linear-gradient(180deg, var(--brass-deep) 0%, var(--brass-hi) 32%, var(--brass-lo) 76%, var(--brass-deep) 100%);
+  box-shadow: 1px 0 3px rgba(0, 0, 0, 0.4);
 }
 
-.knob-cap {
-  width: clamp(16px, 2.3vw, 22px);
-  height: clamp(54px, 8.6vw, 76px);
-  border-radius: 3px 6px 6px 3px;
-  background:
-    repeating-linear-gradient(
-      180deg,
-      rgba(74, 52, 14, 0.42) 0px,
-      rgba(74, 52, 14, 0.42) 2px,
-      rgba(255, 241, 194, 0.35) 2px,
-      rgba(255, 241, 194, 0.35) 4px
-    ),
-    linear-gradient(
-      180deg,
-      #a88234 0%,
-      #ecd185 22%,
-      #d6af54 48%,
-      #9e782c 76%,
-      #6a4d17 100%
-    );
+.crown-stem {
+  width: 5px;
+  height: clamp(24px, 3.4vw, 32px);
+  background: linear-gradient(180deg, #422e0c 0%, #b8913c 42%, #684b16 80%, #2d1e07 100%);
+}
+
+.crown-wheel {
+  position: relative;
+  width: clamp(18px, 2.4vw, 24px);
+  height: clamp(58px, 8.2vw, 76px);
+  border-radius: 3px 7px 7px 3px;
+  overflow: hidden;
+  background: linear-gradient(
+    180deg,
+    var(--brass-lo) 0%,
+    var(--brass-hi) 24%,
+    var(--brass-mid) 48%,
+    var(--brass-lo) 78%,
+    var(--brass-deep) 100%
+  );
   box-shadow:
-    3px 5px 12px rgba(0, 0, 0, 0.34),
-    inset -2px 0 3px rgba(255, 246, 210, 0.45),
-    inset 1px 0 2px rgba(60, 40, 10, 0.5);
-  transition: transform 0.18s cubic-bezier(0.22, 1, 0.36, 1), filter 0.18s ease;
+    4px 7px 14px rgba(18, 12, 4, 0.36),
+    inset -2px 0 4px rgba(255, 248, 218, 0.55),
+    inset 1px 0 2px rgba(58, 38, 8, 0.6);
+  transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), filter 0.2s ease;
 }
 
-.brass-knob:hover .knob-cap,
-.brass-knob:focus-visible .knob-cap {
-  filter: brightness(1.09);
-  transform: translateX(1.5px);
+.crown-fluting {
+  position: absolute;
+  inset: 0;
+  background: repeating-linear-gradient(
+    180deg,
+    rgba(56, 37, 8, 0.46) 0px,
+    rgba(56, 37, 8, 0.46) 2px,
+    rgba(255, 246, 206, 0.42) 2px,
+    rgba(255, 246, 206, 0.42) 4.5px
+  );
+  transition: background-position 0.32s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
-.brass-knob:active .knob-cap,
-.brass-knob[aria-expanded='true'] .knob-cap {
+.crown-specular {
+  position: absolute;
+  top: 12%;
+  bottom: 12%;
+  right: 3px;
+  width: 3px;
+  border-radius: 99px;
+  background: linear-gradient(180deg, transparent, rgba(255, 250, 230, 0.68), transparent);
+}
+
+.brass-crown:hover .crown-wheel,
+.brass-crown:focus-visible .crown-wheel {
+  filter: brightness(1.08);
+  transform: translateX(2px);
+}
+
+.brass-crown:active .crown-wheel {
   transform: translateX(-1.5px);
-  filter: brightness(1.04);
 }
 
-.brass-knob:focus-visible .knob-cap {
+.brass-crown[aria-expanded='true'] .crown-wheel {
+  transform: translateX(2.5px);
+  filter: brightness(1.06);
+}
+
+.brass-crown[aria-expanded='true'] .crown-fluting {
+  background-position: 0 14px;
+}
+
+.brass-crown:focus-visible .crown-wheel {
   box-shadow:
-    0 0 0 2px #f2d98b,
-    3px 5px 12px rgba(0, 0, 0, 0.34);
+    0 0 0 2.5px var(--brass-hi),
+    4px 7px 14px rgba(18, 12, 4, 0.36);
 }
 
 /* ================================
-   MINIMAL SETTINGS DRAWER
+   TACTILE HOROLOGY CONTROL CARD
+   (Never overlaps the quote display)
    ================================ */
-.settings-drawer {
+.control-card {
   position: absolute;
-  left: calc(100% + 12px);
+  left: calc(100% + 42px);
   top: 50%;
   transform: translateY(-50%);
   z-index: 30;
-  width: 214px;
-  padding: 14px 15px;
+  width: 248px;
+  padding: 14px 16px;
   border-radius: 16px;
-  background: var(--drawer-bg);
-  border: 1px solid var(--drawer-border);
-  box-shadow: 0 20px 44px rgba(0, 0, 0, 0.36);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
+  background: var(--card-bg);
+  border: 1px solid var(--card-border);
+  box-shadow: var(--card-shadow);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
   display: flex;
   flex-direction: column;
-  gap: 11px;
+  gap: 10px;
   font-family: var(--font-ui);
-  animation: drawerIn 0.18s ease-out;
+  animation: cardSlideIn 0.22s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
-.settings-drawer[hidden] {
+.control-card[hidden] {
   display: none;
 }
 
-@keyframes drawerIn {
+@keyframes cardSlideIn {
   from {
     opacity: 0;
-    transform: translate(-6px, -50%);
+    transform: translate(-10px, -50%);
   }
   to {
     opacity: 1;
@@ -436,86 +1030,139 @@ body {
   }
 }
 
-.setting-row {
+.control-row {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 10px;
+  gap: 12px;
 }
 
-.setting-label {
-  font-size: 12px;
+.control-label {
+  font-size: 12.5px;
   font-weight: 500;
-  color: var(--drawer-muted);
-  letter-spacing: 0.02em;
+  color: var(--card-label);
+  letter-spacing: 0.01em;
+  white-space: nowrap;
 }
 
-.segmented {
+.control-divider {
+  width: 100%;
+  height: 1px;
+  background: var(--card-divider);
+}
+
+.rocker-group {
   display: inline-grid;
   grid-template-columns: 1fr 1fr;
-  background: var(--seg-bg);
-  border-radius: 9px;
-  padding: 2px;
-  min-width: 118px;
+  gap: 2px;
+  padding: 3px;
+  border-radius: 10px;
+  background: var(--rocker-track);
+  min-width: 128px;
 }
 
-.seg-btn {
+.rocker-btn {
   border: none;
   background: transparent;
-  color: var(--drawer-text);
+  color: var(--rocker-text);
   font-family: var(--font-ui);
   font-size: 12px;
   font-weight: 500;
-  padding: 5px 8px;
+  padding: 6px 8px;
   border-radius: 7px;
   cursor: pointer;
-  transition: background 0.16s ease, color 0.16s ease;
+  white-space: nowrap;
+  transition: background 0.16s ease, color 0.16s ease, transform 0.12s ease;
 }
 
-.seg-btn:hover {
-  background: rgba(255, 255, 255, 0.08);
+.rocker-btn:hover {
+  background: rgba(128, 118, 102, 0.12);
 }
 
-.seg-btn[aria-pressed='true'] {
-  background: var(--seg-active-bg);
-  color: var(--seg-active-text);
+.rocker-btn:active {
+  transform: scale(0.97);
+}
+
+.rocker-btn[aria-pressed='true'] {
+  background: var(--rocker-active-bg);
+  color: var(--rocker-active-text);
   font-weight: 600;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.18);
 }
 
-/* Keep drawer inside viewport on medium screens */
-@media (max-width: 1220px) {
-  .settings-drawer {
-    left: auto;
-    right: 36px;
-    top: 50%;
-    transform: translateY(-50%);
+.rocker-btn:focus-visible {
+  outline: 2px solid var(--brass-mid);
+  outline-offset: 1px;
+}
+
+/* Medium / tablet viewports: dock control card neatly BELOW brass cradle with ample bottom clearance */
+@media (max-width: 1200px) {
+  .clock-enclosure {
+    width: min(76vw, 620px);
+    max-height: 60vh;
+  }
+
+  .clock-rig.drawer-open {
+    transform: translateY(-92px);
+  }
+
+  .control-card {
+    left: 50%;
+    top: calc(100% + 18px);
+    transform: translateX(-50%);
+    width: min(90vw, 310px);
+    padding: 12px 15px;
+    gap: 8px;
+    animation: cardSlideUp 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  @keyframes cardSlideUp {
+    from {
+      opacity: 0;
+      transform: translate(-50%, -8px);
+    }
+    to {
+      opacity: 1;
+      transform: translate(-50%, 0);
+    }
   }
 }
 
 /* ================================
-   PORTRAIT / NARROW MOBILE MODE
-   (Inspired by reference #6)
+   PORTRAIT / MOBILE VERTICAL FRAME
    ================================ */
 @media (max-width: 680px) and (orientation: portrait), (max-width: 520px) {
-  .stage {
-    padding: 16px 26px 16px 16px;
+  .studio {
+    padding: 18px 34px 18px 18px;
   }
 
-  .clock-body {
-    width: min(86vw, 390px);
-    aspect-ratio: 3 / 4.25;
-    max-height: 84vh;
-    padding: 10px;
+  .desk-plane {
+    height: 27%;
+  }
+
+  .clock-rig {
+    transform: translateY(-2%);
+  }
+
+  .clock-rig.drawer-open {
+    transform: translateY(-90px);
+  }
+
+  .clock-enclosure {
+    width: min(80vw, 340px);
+    aspect-ratio: 3 / 4.2;
+    max-height: 66vh;
+    padding: 11px;
     border-radius: 30px;
   }
 
-  .clock-bezel {
-    padding: 20px 20px 30px;
-    border-radius: 22px;
+  .bezel-outer {
+    padding: 18px 18px 28px;
+    border-radius: 21px;
   }
 
   .eink-screen {
-    padding: 18px 20px 20px;
+    padding: 16px 18px 18px;
   }
 
   .screen-header {
@@ -523,50 +1170,138 @@ body {
   }
 
   .clock-time {
-    font-size: 15px;
+    font-size: 14.5px;
     opacity: 0.85;
   }
 
+  .quote-stage {
+    padding: 12px 0;
+  }
+
+  .quote-text[data-tier='xs'] {
+    font-size: 24px;
+  }
+
   .quote-text[data-tier='short'] {
-    font-size: 23px;
+    font-size: 20.5px;
   }
 
   .quote-text[data-tier='medium'] {
-    font-size: 19px;
+    font-size: 18px;
   }
 
   .quote-text[data-tier='long'] {
-    font-size: 16px;
+    font-size: 15.5px;
   }
 
   .quote-text[data-tier='xlong'] {
     font-size: 14px;
   }
 
-  .quote-meta {
+  .quote-attribution {
     align-items: flex-start;
     text-align: left;
   }
 
-  .meta-rule {
+  .attr-hairline {
     display: block;
   }
 
-  .meta-author {
-    font-size: 15px;
-    order: 3;
-    opacity: 0.88;
-  }
-
-  .meta-title {
-    font-size: 15.5px;
+  .attr-title {
+    font-size: 14.5px;
     order: 2;
   }
 
-  .settings-drawer {
-    left: auto;
-    right: 24px;
-    top: 50%;
-    width: 212px;
+  .attr-author {
+    font-size: 13.5px;
+    order: 3;
+    opacity: 0.82;
+  }
+
+  .brass-cradle {
+    width: 72%;
+  }
+
+  .control-card {
+    left: 50%;
+    top: calc(100% + 14px);
+    transform: translateX(-50%);
+    width: min(86vw, 290px);
+  }
+}
+
+/* Extra-narrow phone (320px–360px): preserve crisp breathing room between time, quote, and credit */
+@media (max-width: 365px) {
+  .studio {
+    padding: 14px 28px 14px 14px;
+  }
+
+  .clock-enclosure {
+    width: min(80vw, 268px);
+    aspect-ratio: 3 / 4.35;
+    max-height: 68vh;
+    padding: 9px;
+    border-radius: 26px;
+  }
+
+  .bezel-outer {
+    padding: 14px 14px 24px;
+    border-radius: 18px;
+  }
+
+  .eink-screen {
+    padding: 13px 14px 14px;
+  }
+
+  .clock-time {
+    font-size: 13px;
+  }
+
+  .quote-stage {
+    padding: 12px 0;
+  }
+
+  .quote-text[data-tier='xs'] {
+    font-size: 20px;
+    line-height: 1.32;
+  }
+
+  .quote-text[data-tier='short'] {
+    font-size: 16.5px;
+    line-height: 1.36;
+  }
+
+  .quote-text[data-tier='medium'] {
+    font-size: 15px;
+    line-height: 1.38;
+  }
+
+  .quote-text[data-tier='long'] {
+    font-size: 13.5px;
+    line-height: 1.38;
+  }
+
+  .quote-text[data-tier='xlong'] {
+    font-size: 12.5px;
+    line-height: 1.38;
+  }
+
+  .attr-title {
+    font-size: 13px;
+  }
+
+  .attr-author {
+    font-size: 12.5px;
+  }
+}
+
+/* Reduced motion: skip all transitions and e-ink animation cleanly */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
   }
 }

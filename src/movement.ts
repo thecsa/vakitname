@@ -1,17 +1,19 @@
 /**
- * VAKİTNAME Cal. 1440 — High-DPI 6.5-Layer Haute Horlogerie Exhibition Renderer
+ * VAKİTNAME Cal. 1440 v5.0.0 — Rolex Cal. 4161-Inspired Haute Horlogerie Exhibition Renderer
  * Driven strictly by parametric geometry & 4-phase 18,000 vph kinematics in src/caliber.ts.
  * Fitted uncropped (scale = Math.min(w/720, h/300)) on desktop, tablet, and mobile.
  *
  * Layer stack:
- *   L0   Perlage mainplate (offscreen cached) & recessed gear wells
- *   L1   Mainspring barrel drum (with visible spring coil) + Center wheel
- *   L2   Third wheel + pinion
- *   L3   Fourth wheel + 15-club-tooth Escape wheel
- *   L4   12° elbow Swiss lever pallet fork (ruby stones + drop spark + dart) & Balance + Breguet hairspring
- *   L5   4 real chamfered bridges (Barrel/Keyless, S-curved Train, Pallet pont d'ancre, Fleurisanne Balance Cock + swan-neck)
- *   L5.5 Black-polish upper winding steel (sunburst Ratchet, Crown wheel, flexing Cliquet, stem, Breguet pinion, sliding clutch)
- *   L6   AR sapphire crystal & pointer-driven loupe specular sweep
+ *   L0   High-contrast rhodium/anthracite perlage mainplate (2× DPR cached) + stepped milled wells + banking pins
+ *   L1   Center golden wheel + Sunburst brass barrel drum (visible blued mainspring coil) + 12-leaf steel center pinion
+ *   L2   Third golden wheel + 8-leaf steel third pinion
+ *   L3   Fourth golden wheel + 8-leaf steel fourth pinion + 15-club-tooth Escape wheel + 7-leaf steel escape pinion
+ *   L4   Sculpted Swiss lever pallet fork (maşa: curved twin arms, ruby clamping slots, escape-circle stones, guard dart, curved horns)
+ *        & 1:1 Double Roller (safety hollow + ruby impulse pin) + Free-Sprung 4-spoke gold Balance Wheel (8 inner Microstella screws)
+ *   L5   5 sculpted openwork chamfered bridges (barrelBridge w/ mainspring aperture, trainBridge, escapeCock, palletBridge, balanceBridge)
+ *   L5.5 Upper black-polish keyless works steel (stem y=150.0, Breguet pinion, sliding clutch, 5-spoke skeletonized sunburst Ratchet 48,
+ *        sunburst Crown 32, flexing click/cliquet + curved blued spring)
+ *   L6   Anti-reflective sapphire crystal bezel & pointer-driven loupe specular sheen
  */
 
 import {
@@ -19,24 +21,28 @@ import {
   CALIBER_H,
   CALIBER_PIVOTS,
   CALIBER_W,
-  DEG2RAD,
+  CALIBER_WHEELS,
   ESCAPEMENT_SPEC,
   STEM_AXIS_Y,
+  advanceSimTime,
   applyCrownWind,
   computeMeshPhases,
   createInitialWindingState,
   evaluateCaliberState,
+  type CadenceMode,
   type CaliberKinematics,
   type Pt,
   type WheelSpec,
-  type WindingState,
-  CALIBER_WHEELS
+  type WindingState
 } from './caliber';
 
 interface Palette {
   plateA: string;
   plateB: string;
-  perlageStroke: string;
+  perlageOuter: string;
+  perlageInner: string;
+  recessEdgeHi: string;
+  recessEdgeLo: string;
   bridgeHi: string;
   bridgeMid: string;
   bridgeLo: string;
@@ -46,9 +52,12 @@ interface Palette {
   brassHi: string;
   brassMid: string;
   brassLo: string;
+  barrelDrumHi: string;
+  barrelDrumLo: string;
   steelHi: string;
   steelMid: string;
   steelLo: string;
+  steelDark: string;
   rubyCore: string;
   rubyRim: string;
   rubyHi: string;
@@ -56,67 +65,76 @@ interface Palette {
   bluedMid: string;
   bluedLo: string;
   hairline: string;
-  engraving: string;
   goldChaton: string;
 }
 
 function getPalette(dark: number): Palette {
   const isNight = dark > 0.5;
   if (isNight) {
-    // 2700K Night Bench Edition: black-rhodium mainplate, warm maillechort bridges, bronze-copper train
+    // 2700K Night Bench Edition: deep anthracite-black rhodium perlage, warm maillechort bridges, rose-gold train
     return {
-      plateA: '#151517',
-      plateB: '#0c0c0e',
-      perlageStroke: 'rgba(228, 186, 118, 0.045)',
-      bridgeHi: '#4a4338',
-      bridgeMid: '#342f27',
-      bridgeLo: '#24201b',
-      bridgeDeep: '#181512',
-      anglageHi: 'rgba(240, 206, 138, 0.65)',
-      anglageLo: 'rgba(12, 10, 8, 0.72)',
-      brassHi: '#e6c178',
-      brassMid: '#b5884a',
-      brassLo: '#6a4b22',
-      steelHi: '#c8cfd9',
-      steelMid: '#7d8590',
-      steelLo: '#363b42',
-      rubyCore: '#e03558',
-      rubyRim: '#480814',
-      rubyHi: '#ff96ab',
-      bluedHi: '#6b9ce0',
-      bluedMid: '#1f4478',
-      bluedLo: '#0c1c32',
-      hairline: '#6a9ee6',
-      engraving: 'rgba(228, 194, 128, 0.42)',
-      goldChaton: '#d8b062'
+      plateA: '#151519',
+      plateB: '#0a0a0d',
+      perlageOuter: 'rgba(232, 192, 122, 0.09)',
+      perlageInner: 'rgba(232, 192, 122, 0.05)',
+      recessEdgeHi: 'rgba(232, 192, 122, 0.24)',
+      recessEdgeLo: 'rgba(0, 0, 0, 0.65)',
+      bridgeHi: '#564d40',
+      bridgeMid: '#3b352c',
+      bridgeLo: '#27221c',
+      bridgeDeep: '#171410',
+      anglageHi: 'rgba(246, 212, 146, 0.74)',
+      anglageLo: 'rgba(8, 7, 5, 0.8)',
+      brassHi: '#f0ca82',
+      brassMid: '#be8e48',
+      brassLo: '#6b491f',
+      barrelDrumHi: '#4f3a20',
+      barrelDrumLo: '#19130c',
+      steelHi: '#dce2ec',
+      steelMid: '#8a93a0',
+      steelLo: '#3e444e',
+      steelDark: '#1c2026',
+      rubyCore: '#e62e5c',
+      rubyRim: '#4d0718',
+      rubyHi: '#ffa2bf',
+      bluedHi: '#7ab0f5',
+      bluedMid: '#244f8c',
+      bluedLo: '#0b1b33',
+      hairline: '#7cb3f8',
+      goldChaton: '#dfb664'
     };
   }
-  // Daylight North-Light Edition: rhodium silver mainplate, warm champagne-silver Côtes de Genève, cobalt screws, ruby jewels
+  // Daylight North-Light Edition: gunmetal-rhodium perlage plate, luminous silver-rhodium bridges, yellow-gold train
   return {
-    plateA: '#2f3237',
-    plateB: '#1d1f23',
-    perlageStroke: 'rgba(255, 248, 228, 0.055)',
-    bridgeHi: '#e6decb',
-    bridgeMid: '#cfc4ac',
-    bridgeLo: '#a89b82',
-    bridgeDeep: '#7d725d',
-    anglageHi: 'rgba(255, 252, 242, 0.88)',
-    anglageLo: 'rgba(42, 34, 24, 0.42)',
-    brassHi: '#f7e5ad',
-    brassMid: '#cca656',
-    brassLo: '#876627',
-    steelHi: '#eef2f6',
-    steelMid: '#aeb6c1',
-    steelLo: '#5a626d',
-    rubyCore: '#b01c39',
-    rubyRim: '#3a040f',
-    rubyHi: '#ff8da1',
-    bluedHi: '#74a8e8',
-    bluedMid: '#1c427a',
-    bluedLo: '#0b1930',
-    hairline: '#1f4f94',
-    engraving: 'rgba(62, 52, 38, 0.48)',
-    goldChaton: '#e6c675'
+    plateA: '#333840',
+    plateB: '#1f2329',
+    perlageOuter: 'rgba(242, 246, 252, 0.145)',
+    perlageInner: 'rgba(220, 226, 236, 0.085)',
+    recessEdgeHi: 'rgba(242, 246, 252, 0.34)',
+    recessEdgeLo: 'rgba(0, 0, 0, 0.56)',
+    bridgeHi: '#edf0f4',
+    bridgeMid: '#d2d7df',
+    bridgeLo: '#aeb6c2',
+    bridgeDeep: '#6c7481',
+    anglageHi: 'rgba(255, 255, 255, 0.94)',
+    anglageLo: 'rgba(26, 30, 38, 0.56)',
+    brassHi: '#fbe9a8',
+    brassMid: '#d4a644',
+    brassLo: '#87601a',
+    barrelDrumHi: '#5e4921',
+    barrelDrumLo: '#1c160c',
+    steelHi: '#f8fafc',
+    steelMid: '#b5becb',
+    steelLo: '#5a6370',
+    steelDark: '#232830',
+    rubyCore: '#c81b4a',
+    rubyRim: '#420416',
+    rubyHi: '#ff99b8',
+    bluedHi: '#7cb4f8',
+    bluedMid: '#1e4b8a',
+    bluedLo: '#091a36',
+    hairline: '#3a78d8',
+    goldChaton: '#ebc970'
   };
 }
 
@@ -132,7 +150,11 @@ export class ExhibitionMovementCanvas {
   private dpr = 1;
   private ptrX = 0.5;
   private ptrY = 0.35;
-  private timeOffsetMs = 0;
+
+  // Continuous simulation clock (zero angle jump on cadence switch!)
+  private cadence: CadenceMode = 1;
+  private simTimeMs = 0;
+  private lastFrameMs: number | null = null;
 
   private winding: WindingState = createInitialWindingState();
   private lastKinematics: CaliberKinematics;
@@ -151,12 +173,24 @@ export class ExhibitionMovementCanvas {
     this.resize();
   }
 
+  public setCadence(mode: CadenceMode): void {
+    if (mode !== 0.25 && mode !== 1 && mode !== 10) return;
+    this.cadence = mode;
+  }
+
+  public getCadence(): CadenceMode {
+    return this.cadence;
+  }
+
+  public getSimTimeMs(): number {
+    return this.simTimeMs;
+  }
+
   public setTheme(isDark: boolean): void {
     this.targetDark = isDark ? 1 : 0;
-    // Instant crisp metallurgical alloy swap between Daylight rhodium & Night maillechort (no stuck mid-transition under low FPS!)
     this.dark = this.targetDark;
     this.plateCacheKey = '';
-    this.draw(performance.now());
+    this.renderFrame();
   }
 
   public setPointer(nx: number, ny: number): void {
@@ -165,10 +199,9 @@ export class ExhibitionMovementCanvas {
   }
 
   public windCrown(deltaRad: number): void {
-    const now = performance.now();
-    this.winding = applyCrownWind(this.winding, deltaRad, now);
-    this.lastKinematics = evaluateCaliberState(this.reducedMotion ? 0 : now + this.timeOffsetMs, this.winding);
-    if (!this.running) this.draw(now);
+    this.winding = applyCrownWind(this.winding, deltaRad, this.simTimeMs);
+    this.lastKinematics = evaluateCaliberState(this.reducedMotion ? 0 : this.simTimeMs, this.winding);
+    if (!this.running) this.renderFrame();
   }
 
   public triggerSettingClutch(): void {
@@ -179,7 +212,7 @@ export class ExhibitionMovementCanvas {
   }
 
   public getBeatPhase(nowMs = performance.now()): CaliberKinematics {
-    return evaluateCaliberState(this.reducedMotion ? 0 : nowMs + this.timeOffsetMs, this.winding);
+    return evaluateCaliberState(this.reducedMotion ? 0 : nowMs, this.winding);
   }
 
   public getKinematicsSnapshot(): CaliberKinematics {
@@ -189,6 +222,7 @@ export class ExhibitionMovementCanvas {
   public start(): void {
     if (this.running) return;
     this.running = true;
+    this.lastFrameMs = null;
     const loop = (now: number) => {
       if (!this.running) return;
       this.draw(now);
@@ -199,6 +233,7 @@ export class ExhibitionMovementCanvas {
 
   public stop(): void {
     this.running = false;
+    this.lastFrameMs = null;
     if (this.rafId !== null) {
       cancelAnimationFrame(this.rafId);
       this.rafId = null;
@@ -216,7 +251,7 @@ export class ExhibitionMovementCanvas {
       this.ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
     }
     this.plateCacheKey = '';
-    this.draw(performance.now());
+    this.renderFrame();
   }
 
   private ensurePlateCache(pal: Palette, isNight: boolean): HTMLCanvasElement {
@@ -229,50 +264,95 @@ export class ExhibitionMovementCanvas {
     const g = c.getContext('2d');
     if (g) {
       g.scale(2, 2);
+
+      // Rich gunmetal-rhodium (Daylight) or anthracite-rhodium (Night) base
       const bg = g.createLinearGradient(0, 0, 0, CALIBER_H);
       bg.addColorStop(0, pal.plateA);
       bg.addColorStop(1, pal.plateB);
       g.fillStyle = bg;
       g.fillRect(0, 0, CALIBER_W, CALIBER_H);
 
-      // Authentic overlapping perlage (circular graining)
-      g.strokeStyle = pal.perlageStroke;
-      g.lineWidth = 0.85;
-      for (let py = 6; py < CALIBER_H + 18; py += 14) {
-        const offset = ((py / 14) % 2) * 8;
-        for (let px = -8 + offset; px < CALIBER_W + 20; px += 16) {
+      // Crisp overlapping circular graining (perlage) with luminous highlight arcs
+      const rowStep = 13;
+      const colStep = 15;
+      for (let row = 0, py = 5; py < CALIBER_H + 18; row++, py += rowStep) {
+        const offset = (row % 2) * (colStep * 0.5);
+        for (let px = -10 + offset; px < CALIBER_W + 20; px += colStep) {
           g.beginPath();
-          g.arc(px, py, 9.5, 0, Math.PI * 2);
+          g.arc(px, py, 9.2, 0, Math.PI * 2);
+          g.strokeStyle = pal.perlageOuter;
+          g.lineWidth = 0.9;
           g.stroke();
+
+          // Asymmetric top-left specular crescent inside each perlage swirl
           g.beginPath();
-          g.arc(px, py, 5.2, 0, Math.PI * 2);
+          g.arc(px, py, 6.2, -Math.PI * 0.85, Math.PI * 0.12);
+          g.strokeStyle = pal.perlageOuter;
+          g.lineWidth = 0.7;
+          g.stroke();
+
+          g.beginPath();
+          g.arc(px, py, 3.6, 0, Math.PI * 2);
+          g.strokeStyle = pal.perlageInner;
+          g.lineWidth = 0.65;
           g.stroke();
         }
       }
 
-      // Recessed milled cavities for Balance, Escape, and Barrel
+      // Stepped machined circular recesses for Barrel, Center, Escape, and Balance cavities
       const recesses = [
-        { x: CALIBER_PIVOTS.balance.x, y: CALIBER_PIVOTS.balance.y, r: ESCAPEMENT_SPEC.balanceWeightedR + 10 },
+        { x: CALIBER_PIVOTS.balance.x, y: CALIBER_PIVOTS.balance.y, r: ESCAPEMENT_SPEC.balanceWeightedR + 13 },
         { x: CALIBER_PIVOTS.escape.x, y: CALIBER_PIVOTS.escape.y, r: 44 },
-        { x: CALIBER_PIVOTS.barrel.x, y: CALIBER_PIVOTS.barrel.y, r: 83 },
-        { x: CALIBER_PIVOTS.center.x, y: CALIBER_PIVOTS.center.y, r: 70 }
+        { x: CALIBER_PIVOTS.third.x, y: CALIBER_PIVOTS.third.y, r: 63 },
+        { x: CALIBER_PIVOTS.fourth.x, y: CALIBER_PIVOTS.fourth.y, r: 69 },
+        { x: CALIBER_PIVOTS.center.x, y: CALIBER_PIVOTS.center.y, r: 70 },
+        { x: CALIBER_PIVOTS.barrel.x, y: CALIBER_PIVOTS.barrel.y, r: 84 }
       ];
       for (const rec of recesses) {
-        const rg = g.createRadialGradient(rec.x, rec.y, rec.r * 0.4, rec.x, rec.y, rec.r);
-        rg.addColorStop(0, 'rgba(0, 0, 0, 0.34)');
-        rg.addColorStop(0.88, 'rgba(0, 0, 0, 0.46)');
-        rg.addColorStop(1, 'rgba(0, 0, 0, 0.0)');
+        // Outer recessed wall shadow
+        const rg = g.createRadialGradient(rec.x, rec.y, rec.r * 0.52, rec.x, rec.y, rec.r);
+        rg.addColorStop(0, 'rgba(0, 0, 0, 0.24)');
+        rg.addColorStop(0.84, 'rgba(0, 0, 0, 0.44)');
+        rg.addColorStop(0.96, 'rgba(0, 0, 0, 0.58)');
+        rg.addColorStop(1, 'rgba(0, 0, 0, 0)');
         g.fillStyle = rg;
         g.beginPath();
         g.arc(rec.x, rec.y, rec.r, 0, Math.PI * 2);
         g.fill();
 
-        g.strokeStyle = isNight ? 'rgba(228, 186, 118, 0.14)' : 'rgba(255, 250, 232, 0.16)';
-        g.lineWidth = 0.9;
+        // Crisp machined silver-rhodium chamfer ring along outer step
+        g.strokeStyle = pal.recessEdgeLo;
+        g.lineWidth = 2.0;
         g.beginPath();
-        g.arc(rec.x, rec.y, rec.r - 1.5, 0, Math.PI * 2);
+        g.arc(rec.x, rec.y, rec.r - 1.2, 0, Math.PI * 2);
         g.stroke();
+
+        g.strokeStyle = pal.recessEdgeHi;
+        g.lineWidth = 0.85;
+        g.beginPath();
+        g.arc(rec.x, rec.y, rec.r - 0.6, Math.PI * 0.08, Math.PI * 1.15);
+        g.stroke();
+
+        g.strokeStyle = pal.recessEdgeHi;
+        g.globalAlpha = 0.55;
+        g.lineWidth = 0.65;
+        g.beginPath();
+        g.arc(rec.x, rec.y, rec.r - 3.6, 0, Math.PI * 2);
+        g.stroke();
+        g.globalAlpha = 1;
       }
+
+      // Subtle milled slot recess along winding stem axis (y = 150.0)
+      g.fillStyle = 'rgba(0, 0, 0, 0.36)';
+      g.fillRect(CALIBER_PIVOTS.breguetPinion.x - 16, STEM_AXIS_Y - 12, CALIBER_W - CALIBER_PIVOTS.breguetPinion.x + 20, 24);
+      g.strokeStyle = pal.recessEdgeHi;
+      g.lineWidth = 0.7;
+      g.beginPath();
+      g.moveTo(CALIBER_PIVOTS.breguetPinion.x - 16, STEM_AXIS_Y - 12);
+      g.lineTo(CALIBER_W, STEM_AXIS_Y - 12);
+      g.moveTo(CALIBER_PIVOTS.breguetPinion.x - 16, STEM_AXIS_Y + 12);
+      g.lineTo(CALIBER_W, STEM_AXIS_Y + 12);
+      g.stroke();
     }
 
     this.plateCache = c;
@@ -280,45 +360,84 @@ export class ExhibitionMovementCanvas {
     return c;
   }
 
+  /**
+   * Fixed polished steel banking pins bounding the ±5.5° pallet fork shaft travel.
+   */
+  private drawBankingPin(ctx: CanvasRenderingContext2D, pt: Pt, pal: Palette): void {
+    ctx.save();
+    ctx.translate(pt.x, pt.y);
+
+    // Base recessed shadow
+    ctx.beginPath();
+    ctx.arc(0.9, 1.3, 2.7, 0, Math.PI * 2);
+    ctx.fillStyle = 'rgba(0, 0, 0, 0.52)';
+    ctx.fill();
+
+    // Brass seating collar
+    ctx.beginPath();
+    ctx.arc(0, 0, 2.5, 0, Math.PI * 2);
+    ctx.fillStyle = pal.brassMid;
+    ctx.fill();
+    ctx.strokeStyle = pal.brassLo;
+    ctx.lineWidth = 0.45;
+    ctx.stroke();
+
+    // Chamfered vertical steel pin
+    const pg = ctx.createRadialGradient(-0.6, -0.6, 0.2, 0, 0, 1.85);
+    pg.addColorStop(0, '#ffffff');
+    pg.addColorStop(0.42, pal.steelHi);
+    pg.addColorStop(1, pal.steelLo);
+    ctx.beginPath();
+    ctx.arc(0, 0, 1.85, 0, Math.PI * 2);
+    ctx.fillStyle = pg;
+    ctx.fill();
+
+    ctx.restore();
+  }
+
   private drawBluedScrew(ctx: CanvasRenderingContext2D, x: number, y: number, r: number, slotAngle: number, pal: Palette): void {
     ctx.save();
     ctx.translate(x, y);
 
-    // Chamfered countersink ring
+    // Countersunk chamfer ring
     ctx.beginPath();
-    ctx.arc(0, 0, r + 1.5, 0, Math.PI * 2);
-    ctx.fillStyle = 'rgba(0, 0, 0, 0.42)';
+    ctx.arc(0, 0, r + 1.45, 0, Math.PI * 2);
+    ctx.fillStyle = 'rgba(0, 0, 0, 0.46)';
     ctx.fill();
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.24)';
+    ctx.lineWidth = 0.45;
+    ctx.stroke();
 
+    // Rounded domed blued screw head
     ctx.beginPath();
     ctx.arc(0, 0, r, 0, Math.PI * 2);
-    const g = ctx.createRadialGradient(-r * 0.34, -r * 0.34, 0.4, 0, 0, r);
+    const g = ctx.createRadialGradient(-r * 0.34, -r * 0.34, 0.3, 0, 0, r);
     g.addColorStop(0, pal.bluedHi);
-    g.addColorStop(0.52, pal.bluedMid);
+    g.addColorStop(0.5, pal.bluedMid);
     g.addColorStop(1, pal.bluedLo);
     ctx.fillStyle = g;
     ctx.fill();
 
-    ctx.strokeStyle = 'rgba(255, 255, 255, 0.28)';
-    ctx.lineWidth = 0.55;
+    ctx.strokeStyle = 'rgba(220, 238, 255, 0.32)';
+    ctx.lineWidth = 0.5;
     ctx.stroke();
 
-    // Machined screw slot
+    // Machined diametral slot
     ctx.rotate(slotAngle);
-    ctx.strokeStyle = 'rgba(4, 10, 20, 0.88)';
-    ctx.lineWidth = Math.max(1.25, r * 0.26);
+    ctx.strokeStyle = 'rgba(3, 8, 18, 0.92)';
+    ctx.lineWidth = Math.max(1.2, r * 0.25);
     ctx.lineCap = 'butt';
     ctx.beginPath();
-    ctx.moveTo(-r * 0.88, 0);
-    ctx.lineTo(r * 0.88, 0);
+    ctx.moveTo(-r * 0.92, 0);
+    ctx.lineTo(r * 0.92, 0);
     ctx.stroke();
 
-    // Crisp bevel glint on slot edge
-    ctx.strokeStyle = 'rgba(180, 212, 255, 0.38)';
+    // Crisp slot bevel glint
+    ctx.strokeStyle = 'rgba(190, 220, 255, 0.48)';
     ctx.lineWidth = 0.5;
     ctx.beginPath();
-    ctx.moveTo(-r * 0.78, -r * 0.14);
-    ctx.lineTo(r * 0.78, -r * 0.14);
+    ctx.moveTo(-r * 0.82, -r * 0.14);
+    ctx.lineTo(r * 0.82, -r * 0.14);
     ctx.stroke();
 
     ctx.restore();
@@ -328,9 +447,15 @@ export class ExhibitionMovementCanvas {
     ctx.save();
     ctx.translate(x, y);
 
-    // Gold chaton bevel ring
+    // Countersunk bevel shadow on bridge
     ctx.beginPath();
-    ctx.arc(0, 0, r + 2.4, 0, Math.PI * 2);
+    ctx.arc(0, 0, r + 2.8, 0, Math.PI * 2);
+    ctx.fillStyle = 'rgba(0, 0, 0, 0.34)';
+    ctx.fill();
+
+    // 18k gold chaton ring
+    ctx.beginPath();
+    ctx.arc(0, 0, r + 2.0, 0, Math.PI * 2);
     const cg = ctx.createLinearGradient(-r, -r, r, r);
     cg.addColorStop(0, pal.brassHi);
     cg.addColorStop(0.5, pal.goldChaton);
@@ -338,13 +463,13 @@ export class ExhibitionMovementCanvas {
     ctx.fillStyle = cg;
     ctx.fill();
 
-    // Recessed countersink shadow
+    // Deep ruby setting seat
     ctx.beginPath();
-    ctx.arc(0, 0, r + 0.6, 0, Math.PI * 2);
-    ctx.fillStyle = 'rgba(18, 4, 6, 0.65)';
+    ctx.arc(0, 0, r + 0.45, 0, Math.PI * 2);
+    ctx.fillStyle = 'rgba(20, 3, 8, 0.72)';
     ctx.fill();
 
-    // Translucent synthetic ruby bearing
+    // Translucent magenta-ruby bearing
     const rg = ctx.createRadialGradient(-r * 0.28, -r * 0.28, r * 0.08, 0, 0, r);
     rg.addColorStop(0, pal.rubyHi);
     rg.addColorStop(0.45, pal.rubyCore);
@@ -354,21 +479,136 @@ export class ExhibitionMovementCanvas {
     ctx.fillStyle = rg;
     ctx.fill();
 
-    if (spark > 0.02) {
+    // Specular jewel dome catchlight
+    ctx.beginPath();
+    ctx.arc(-r * 0.26, -r * 0.26, Math.max(0.7, r * 0.22), 0, Math.PI * 2);
+    ctx.fillStyle = 'rgba(255, 224, 236, 0.65)';
+    ctx.fill();
+
+    if (spark > 0.04) {
       const sg = ctx.createRadialGradient(0, 0, 0, 0, 0, r * 2.2);
-      sg.addColorStop(0, `rgba(255, 118, 146, ${(spark * 0.58).toFixed(3)})`);
-      sg.addColorStop(1, 'rgba(255, 60, 96, 0)');
+      sg.addColorStop(0, `rgba(255, 130, 170, ${(spark * 0.56).toFixed(3)})`);
+      sg.addColorStop(1, 'rgba(255, 60, 108, 0)');
       ctx.fillStyle = sg;
       ctx.beginPath();
       ctx.arc(0, 0, r * 2.2, 0, Math.PI * 2);
       ctx.fill();
     }
 
-    // Polished steel pivot tip centered inside ruby hole
+    // Polished steel pivot pin centered in jewel hole
     ctx.beginPath();
-    ctx.arc(0, 0, Math.max(1.4, r * 0.3), 0, Math.PI * 2);
-    ctx.fillStyle = pal.steelHi;
+    ctx.arc(0, 0, Math.max(1.25, r * 0.28), 0, Math.PI * 2);
+    ctx.fillStyle = '#ffffff';
     ctx.fill();
+    ctx.strokeStyle = pal.steelLo;
+    ctx.lineWidth = 0.4;
+    ctx.stroke();
+
+    ctx.restore();
+  }
+
+  /**
+   * Traces an involute gear perimeter where the CENTER of tooth 0's tip lies STRICTLY at angle 0 (+X),
+   * and tooth valley 0 center lies strictly at angle +π / teeth.
+   * This guarantees exact sub-pixel meshing with computeMeshPhases() in src/caliber.ts!
+   */
+  private traceSymmetricGearPath(
+    ctx: CanvasRenderingContext2D,
+    teeth: number,
+    outerR: number,
+    rootR: number
+  ): void {
+    const step = (Math.PI * 2) / teeth;
+    const midR = rootR + (outerR - rootR) * 0.54;
+    ctx.beginPath();
+    for (let i = 0; i < teeth; i++) {
+      const a = i * step;
+      const aRootL = a - step * 0.34;
+      const aMidL = a - step * 0.2;
+      const aTipL = a - step * 0.1;
+      const aTipR = a + step * 0.1;
+      const aMidR = a + step * 0.2;
+      const aRootR = a + step * 0.34;
+
+      if (i === 0) ctx.moveTo(Math.cos(aRootL) * rootR, Math.sin(aRootL) * rootR);
+      else ctx.lineTo(Math.cos(aRootL) * rootR, Math.sin(aRootL) * rootR);
+      ctx.lineTo(Math.cos(aMidL) * midR, Math.sin(aMidL) * midR);
+      ctx.lineTo(Math.cos(aTipL) * outerR, Math.sin(aTipL) * outerR);
+      ctx.lineTo(Math.cos(aTipR) * outerR, Math.sin(aTipR) * outerR);
+      ctx.lineTo(Math.cos(aMidR) * midR, Math.sin(aMidR) * midR);
+      ctx.lineTo(Math.cos(aRootR) * rootR, Math.sin(aRootR) * rootR);
+    }
+    ctx.closePath();
+  }
+
+  /**
+   * Bright polished steel pinion wheel with tooth-0 tip strictly at local angle 0 (+X)
+   * and valley-0 center strictly at +π / pinionTeeth!
+   */
+  private drawPinion(ctx: CanvasRenderingContext2D, spec: WheelSpec, pinionAngleRad: number, pal: Palette): void {
+    if (!spec.pinionTeeth || !spec.pinionOuterR || !spec.pinionRootR) return;
+    const pTeeth = spec.pinionTeeth;
+    const pOuterR = spec.pinionOuterR;
+    const pRootR = spec.pinionRootR;
+    const pStep = (Math.PI * 2) / pTeeth;
+    const pMidR = pRootR + (pOuterR - pRootR) * 0.56;
+
+    ctx.save();
+    ctx.translate(spec.center.x, spec.center.y);
+    ctx.rotate(pinionAngleRad);
+
+    // Subtle elevation shadow beneath pinion leaves
+    ctx.save();
+    ctx.translate(0.9, 1.3);
+    ctx.beginPath();
+    ctx.arc(0, 0, pOuterR * 0.94, 0, Math.PI * 2);
+    ctx.fillStyle = 'rgba(0, 0, 0, 0.42)';
+    ctx.fill();
+    ctx.restore();
+
+    // Rounded ogival steel pinion leaves centered symmetrically at i * pStep
+    ctx.beginPath();
+    for (let i = 0; i < pTeeth; i++) {
+      const a = i * pStep;
+      const aRootL = a - pStep * 0.3;
+      const aMidL = a - pStep * 0.18;
+      const aTip = a;
+      const aMidR = a + pStep * 0.18;
+      const aRootR = a + pStep * 0.3;
+
+      if (i === 0) ctx.moveTo(Math.cos(aRootL) * pRootR, Math.sin(aRootL) * pRootR);
+      else ctx.lineTo(Math.cos(aRootL) * pRootR, Math.sin(aRootL) * pRootR);
+      ctx.lineTo(Math.cos(aMidL) * pMidR, Math.sin(aMidL) * pMidR);
+      ctx.quadraticCurveTo(
+        Math.cos(aTip) * (pOuterR + 0.35),
+        Math.sin(aTip) * (pOuterR + 0.35),
+        Math.cos(aMidR) * pMidR,
+        Math.sin(aMidR) * pMidR
+      );
+      ctx.lineTo(Math.cos(aRootR) * pRootR, Math.sin(aRootR) * pRootR);
+    }
+    ctx.closePath();
+
+    const pg = ctx.createRadialGradient(-pOuterR * 0.3, -pOuterR * 0.3, 1.0, 0, 0, pOuterR);
+    pg.addColorStop(0, '#ffffff');
+    pg.addColorStop(0.4, pal.steelHi);
+    pg.addColorStop(0.75, pal.steelMid);
+    pg.addColorStop(1, pal.steelLo);
+    ctx.fillStyle = pg;
+    ctx.fill();
+
+    ctx.strokeStyle = 'rgba(20, 24, 30, 0.55)';
+    ctx.lineWidth = 0.55;
+    ctx.stroke();
+
+    // Inner chamfered steel shoulder ring
+    ctx.beginPath();
+    ctx.arc(0, 0, Math.max(2.6, pRootR * 0.66), 0, Math.PI * 2);
+    ctx.fillStyle = pal.steelDark;
+    ctx.fill();
+    ctx.strokeStyle = pal.steelHi;
+    ctx.lineWidth = 0.6;
+    ctx.stroke();
 
     ctx.restore();
   }
@@ -378,49 +618,23 @@ export class ExhibitionMovementCanvas {
     spec: WheelSpec,
     angleRad: number,
     pal: Palette,
-    options?: { steel?: boolean; sunburst?: boolean }
+    options?: { steel?: boolean; sunburst?: boolean; slenderSpokes?: boolean }
   ): void {
     ctx.save();
     ctx.translate(spec.center.x, spec.center.y);
     ctx.rotate(angleRad);
 
     const { teeth, outerR, rootR, spokes } = spec;
-    const step = (Math.PI * 2) / teeth;
+    const innerRim = rootR * (options?.slenderSpokes ? 0.87 : 0.85);
+    const hubR = Math.max(10.5, rootR * (options?.steel ? 0.25 : 0.22));
 
-    // Soft wheel drop shadow onto mainplate/lower wheel
+    // Soft cast shadow onto lower plane
     ctx.save();
-    ctx.translate(1.8, 2.8);
-    ctx.beginPath();
-    ctx.arc(0, 0, outerR * 0.96, 0, Math.PI * 2);
-    ctx.fillStyle = 'rgba(0, 0, 0, 0.28)';
-    ctx.fill();
-    ctx.restore();
-
-    // Involute-inspired gear tooth contour
-    ctx.beginPath();
-    for (let i = 0; i < teeth; i++) {
-      const a0 = i * step;
-      const a1 = a0 + step * 0.16;
-      const a2 = a0 + step * 0.31;
-      const a3 = a0 + step * 0.55;
-      const a4 = a0 + step * 0.7;
-      const midR = rootR + (outerR - rootR) * 0.56;
-      if (i === 0) ctx.moveTo(Math.cos(a0) * rootR, Math.sin(a0) * rootR);
-      else ctx.lineTo(Math.cos(a0) * rootR, Math.sin(a0) * rootR);
-      ctx.lineTo(Math.cos(a1) * midR, Math.sin(a1) * midR);
-      ctx.lineTo(Math.cos(a2) * outerR, Math.sin(a2) * outerR);
-      ctx.lineTo(Math.cos(a3) * outerR, Math.sin(a3) * outerR);
-      ctx.lineTo(Math.cos(a4) * midR, Math.sin(a4) * midR);
-      ctx.lineTo(Math.cos(a0 + step * 0.86) * rootR, Math.sin(a0 + step * 0.86) * rootR);
-    }
-    ctx.closePath();
-
-    // Weight-reduction spoked cutouts (even-odd)
+    ctx.translate(1.8, 2.7);
+    this.traceSymmetricGearPath(ctx, teeth, outerR * 0.99, rootR * 0.99);
     if (spokes > 0) {
-      const innerRim = rootR * 0.84;
-      const hubR = Math.max(12, rootR * 0.24);
       const gap = (Math.PI * 2) / spokes;
-      const spokePad = Math.max(0.14, 0.22 - spokes * 0.01);
+      const spokePad = options?.slenderSpokes ? 0.085 : 0.14;
       for (let s = 0; s < spokes; s++) {
         const s0 = s * gap + spokePad;
         const s1 = (s + 1) * gap - spokePad;
@@ -430,71 +644,114 @@ export class ExhibitionMovementCanvas {
         ctx.closePath();
       }
     }
+    ctx.fillStyle = 'rgba(0, 0, 0, 0.34)';
+    ctx.fill('evenodd');
+    ctx.restore();
+
+    // Main toothed rim + tapered spoked cutouts (tooth 0 tip strictly at angle 0!)
+    this.traceSymmetricGearPath(ctx, teeth, outerR, rootR);
+    if (spokes > 0) {
+      const gap = (Math.PI * 2) / spokes;
+      const spokeHalfOuter = options?.slenderSpokes ? 0.068 : 0.105;
+      const spokeHalfInner = options?.slenderSpokes ? 0.135 : 0.165;
+      for (let s = 0; s < spokes; s++) {
+        const s0Out = s * gap + spokeHalfOuter;
+        const s1Out = (s + 1) * gap - spokeHalfOuter;
+        const s0In = s * gap + spokeHalfInner;
+        const s1In = (s + 1) * gap - spokeHalfInner;
+        ctx.moveTo(Math.cos(s0Out) * innerRim, Math.sin(s0Out) * innerRim);
+        ctx.arc(0, 0, innerRim, s0Out, s1Out, false);
+        ctx.lineTo(Math.cos(s1In) * hubR, Math.sin(s1In) * hubR);
+        ctx.arc(0, 0, hubR, s1In, s0In, true);
+        ctx.closePath();
+      }
+    }
 
     const grad = ctx.createLinearGradient(-outerR, -outerR, outerR, outerR);
     if (options?.steel) {
       grad.addColorStop(0, pal.steelHi);
-      grad.addColorStop(0.5, pal.steelMid);
+      grad.addColorStop(0.45, pal.steelMid);
       grad.addColorStop(1, pal.steelLo);
     } else {
       grad.addColorStop(0, pal.brassHi);
-      grad.addColorStop(0.52, pal.brassMid);
+      grad.addColorStop(0.48, pal.brassMid);
       grad.addColorStop(1, pal.brassLo);
     }
     ctx.fillStyle = grad;
     ctx.fill('evenodd');
 
-    ctx.strokeStyle = options?.steel ? 'rgba(255,255,255,0.38)' : 'rgba(255, 248, 212, 0.28)';
-    ctx.lineWidth = 0.65;
+    // Crisp rim bevel strokes
+    ctx.strokeStyle = options?.steel ? 'rgba(255, 255, 255, 0.48)' : 'rgba(255, 250, 218, 0.36)';
+    ctx.lineWidth = 0.6;
     ctx.stroke();
 
-    // Circular brushing / Lange sunburst effect on Ratchet & Crown wheels
+    // Recessed inner bevel ring for unmistakable Swiss wheel machining depth
+    if (spokes > 0) {
+      ctx.beginPath();
+      ctx.arc(0, 0, innerRim + 0.9, 0, Math.PI * 2);
+      ctx.strokeStyle = options?.steel ? 'rgba(18, 22, 28, 0.42)' : 'rgba(72, 48, 12, 0.44)';
+      ctx.lineWidth = 0.9;
+      ctx.stroke();
+
+      ctx.beginPath();
+      ctx.arc(0, 0, innerRim - 0.1, 0, Math.PI * 2);
+      ctx.strokeStyle = options?.steel ? 'rgba(255, 255, 255, 0.42)' : 'rgba(255, 244, 198, 0.4)';
+      ctx.lineWidth = 0.55;
+      ctx.stroke();
+    }
+
+    // Radial sunburst brushing on Ratchet & Crown wheels (clipped to wheel body only so ratchet cutouts stay transparent!)
     if (options?.sunburst) {
       ctx.save();
       ctx.beginPath();
-      ctx.arc(0, 0, rootR * 0.94, 0, Math.PI * 2);
-      ctx.clip();
-      const rays = 36;
+      ctx.arc(0, 0, rootR * 0.98, 0, Math.PI * 2);
+      if (spokes > 0) {
+        const gap = (Math.PI * 2) / spokes;
+        const spokeHalfOuter = options?.slenderSpokes ? 0.068 : 0.105;
+        const spokeHalfInner = options?.slenderSpokes ? 0.135 : 0.165;
+        for (let s = 0; s < spokes; s++) {
+          const s0Out = s * gap + spokeHalfOuter;
+          const s1Out = (s + 1) * gap - spokeHalfOuter;
+          const s0In = s * gap + spokeHalfInner;
+          const s1In = (s + 1) * gap - spokeHalfInner;
+          ctx.moveTo(Math.cos(s0Out) * innerRim, Math.sin(s0Out) * innerRim);
+          ctx.arc(0, 0, innerRim, s0Out, s1Out, false);
+          ctx.lineTo(Math.cos(s1In) * hubR, Math.sin(s1In) * hubR);
+          ctx.arc(0, 0, hubR, s1In, s0In, true);
+          ctx.closePath();
+        }
+      }
+      ctx.clip('evenodd');
+
+      const rays = 40;
       for (let k = 0; k < rays; k++) {
         const a = (k * Math.PI * 2) / rays;
         ctx.beginPath();
         ctx.moveTo(0, 0);
         ctx.lineTo(Math.cos(a) * rootR, Math.sin(a) * rootR);
-        ctx.strokeStyle = k % 2 === 0 ? 'rgba(255,255,255,0.16)' : 'rgba(0,0,0,0.12)';
-        ctx.lineWidth = 1.6;
+        ctx.strokeStyle = k % 2 === 0 ? 'rgba(255, 255, 255, 0.2)' : 'rgba(0, 0, 0, 0.14)';
+        ctx.lineWidth = 1.4;
         ctx.stroke();
       }
       ctx.restore();
 
-      // Concentric snailing ring
-      ctx.beginPath();
-      ctx.arc(0, 0, rootR * 0.68, 0, Math.PI * 2);
-      ctx.strokeStyle = 'rgba(0, 0, 0, 0.18)';
-      ctx.lineWidth = 1.1;
-      ctx.stroke();
-    }
-
-    // Center steel pinion leaf indication (when applicable)
-    if (spec.pinionTeeth && spec.pinionOuterR && spec.pinionRootR) {
-      const pTeeth = spec.pinionTeeth;
-      const pStep = (Math.PI * 2) / pTeeth;
-      ctx.beginPath();
-      for (let i = 0; i < pTeeth; i++) {
-        const a0 = i * pStep;
-        ctx.lineTo(Math.cos(a0) * spec.pinionRootR, Math.sin(a0) * spec.pinionRootR);
-        ctx.lineTo(Math.cos(a0 + pStep * 0.35) * spec.pinionOuterR, Math.sin(a0 + pStep * 0.35) * spec.pinionOuterR);
-        ctx.lineTo(Math.cos(a0 + pStep * 0.62) * spec.pinionOuterR, Math.sin(a0 + pStep * 0.62) * spec.pinionOuterR);
+      // Concentric snailing ring on solid crown wheels
+      if (spokes === 0) {
+        ctx.beginPath();
+        ctx.arc(0, 0, rootR * 0.66, 0, Math.PI * 2);
+        ctx.strokeStyle = 'rgba(0, 0, 0, 0.2)';
+        ctx.lineWidth = 1.1;
+        ctx.stroke();
       }
-      ctx.closePath();
-      ctx.fillStyle = pal.steelMid;
-      ctx.fill();
     }
 
     ctx.restore();
   }
 
   /**
-   * Draws a 15-club-tooth Swiss Lever Escape Wheel with authentic raked impulse planes.
+   * 15-club-tooth Swiss Lever Escape Wheel with sharp forward-raked club teeth,
+   * 3 crisp skeletonized beveled arms, and recessed inner bevel ring.
+   * Exact tooth-0 locking tip lies strictly at local angle 0 (+X, r = 38.0).
    */
   private drawClubEscapeWheel(ctx: CanvasRenderingContext2D, spec: WheelSpec, angleRad: number, pal: Palette): void {
     ctx.save();
@@ -506,57 +763,79 @@ export class ExhibitionMovementCanvas {
     const rRoot = spec.rootR; // 25.5
     const step = (Math.PI * 2) / teeth;
 
-    // Shadow
-    ctx.save();
-    ctx.translate(1.4, 2.2);
-    ctx.beginPath();
-    ctx.arc(0, 0, rOuter * 0.94, 0, Math.PI * 2);
-    ctx.fillStyle = 'rgba(0,0,0,0.32)';
-    ctx.fill();
-    ctx.restore();
+    const traceClub = (ox = 0, oy = 0) => {
+      ctx.beginPath();
+      for (let i = 0; i < teeth; i++) {
+        const a = i * step;
+        // CW forward-raked club tooth: sharp locking tip sits strictly at (a, rOuter)
+        const pTrailRoot = a - step * 0.34;
+        const pClubHeel = a - step * 0.1;
+        const pTip = a;
+        const pUndercut = a - step * 0.08;
+        const pFrontRoot = a + step * 0.08;
 
-    ctx.beginPath();
-    for (let i = 0; i < teeth; i++) {
-      const a0 = i * step;
-      // Authentic raked forward club tooth profile
-      const pBaseA = a0;
-      const pLeadTip = a0 + step * 0.42;
-      const pClubBack = a0 + step * 0.56;
-      const pBackRoot = a0 + step * 0.62;
-      if (i === 0) ctx.moveTo(Math.cos(pBaseA) * rRoot, Math.sin(pBaseA) * rRoot);
-      else ctx.lineTo(Math.cos(pBaseA) * rRoot, Math.sin(pBaseA) * rRoot);
-      ctx.lineTo(Math.cos(pLeadTip) * rOuter, Math.sin(pLeadTip) * rOuter);
-      ctx.lineTo(Math.cos(pClubBack) * (rOuter - 1.4), Math.sin(pClubBack) * (rOuter - 1.4));
-      ctx.lineTo(Math.cos(pBackRoot) * rRoot, Math.sin(pBackRoot) * rRoot);
-    }
-    ctx.closePath();
-
-    // 3 skeletonized escape arms
-    for (let s = 0; s < 3; s++) {
-      const gap = (Math.PI * 2) / 3;
-      const s0 = s * gap + 0.16;
-      const s1 = (s + 1) * gap - 0.16;
-      ctx.moveTo(Math.cos(s0) * (rRoot - 3.6), Math.sin(s0) * (rRoot - 3.6));
-      ctx.arc(0, 0, rRoot - 3.6, s0, s1, false);
-      ctx.arc(0, 0, 8.5, s1, s0, true);
+        if (i === 0) ctx.moveTo(Math.cos(pTrailRoot) * rRoot + ox, Math.sin(pTrailRoot) * rRoot + oy);
+        else ctx.lineTo(Math.cos(pTrailRoot) * rRoot + ox, Math.sin(pTrailRoot) * rRoot + oy);
+        ctx.lineTo(Math.cos(pClubHeel) * (rOuter - 1.35) + ox, Math.sin(pClubHeel) * (rOuter - 1.35) + oy);
+        ctx.lineTo(Math.cos(pTip) * rOuter + ox, Math.sin(pTip) * rOuter + oy);
+        ctx.lineTo(Math.cos(pUndercut) * (rRoot + 4.4) + ox, Math.sin(pUndercut) * (rRoot + 4.4) + oy);
+        ctx.lineTo(Math.cos(pFrontRoot) * rRoot + ox, Math.sin(pFrontRoot) * rRoot + oy);
+      }
       ctx.closePath();
-    }
 
+      // 3 skeletonized beveled arms
+      const gap = (Math.PI * 2) / 3;
+      const rIn = rRoot - 3.2;
+      const rHub = 8.4;
+      for (let s = 0; s < 3; s++) {
+        const s0Out = s * gap + 0.095;
+        const s1Out = (s + 1) * gap - 0.095;
+        const s0In = s * gap + 0.19;
+        const s1In = (s + 1) * gap - 0.19;
+        ctx.moveTo(Math.cos(s0Out) * rIn + ox, Math.sin(s0Out) * rIn + oy);
+        ctx.arc(ox, oy, rIn, s0Out, s1Out, false);
+        ctx.lineTo(Math.cos(s1In) * rHub + ox, Math.sin(s1In) * rHub + oy);
+        ctx.arc(ox, oy, rHub, s1In, s0In, true);
+        ctx.closePath();
+      }
+    };
+
+    // Cast shadow
+    traceClub(1.4, 2.2);
+    ctx.fillStyle = 'rgba(0, 0, 0, 0.36)';
+    ctx.fill('evenodd');
+
+    // Gold escape wheel fill
+    traceClub(0, 0);
     const eg = ctx.createLinearGradient(-rOuter, -rOuter, rOuter, rOuter);
     eg.addColorStop(0, pal.brassHi);
-    eg.addColorStop(0.55, pal.brassMid);
+    eg.addColorStop(0.5, pal.brassMid);
     eg.addColorStop(1, pal.brassLo);
     ctx.fillStyle = eg;
     ctx.fill('evenodd');
-    ctx.strokeStyle = 'rgba(255, 250, 224, 0.4)';
-    ctx.lineWidth = 0.6;
+    ctx.strokeStyle = 'rgba(255, 252, 224, 0.48)';
+    ctx.lineWidth = 0.55;
+    ctx.stroke();
+
+    // Recessed inner bevel ring
+    ctx.beginPath();
+    ctx.arc(0, 0, rRoot - 2.3, 0, Math.PI * 2);
+    ctx.strokeStyle = 'rgba(72, 46, 10, 0.48)';
+    ctx.lineWidth = 0.85;
+    ctx.stroke();
+
+    ctx.beginPath();
+    ctx.arc(0, 0, rRoot - 3.3, 0, Math.PI * 2);
+    ctx.strokeStyle = 'rgba(255, 246, 204, 0.42)';
+    ctx.lineWidth = 0.5;
     ctx.stroke();
 
     ctx.restore();
   }
 
   /**
-   * Draws mainspring barrel drum with visible skeletonized blued mainspring coil tension.
+   * Sunburst brass mainspring barrel drum with Geneva-style curved spiral brushing
+   * and coiled blued-steel mainspring visibly responding to winding.reserveRatio.
    */
   private drawBarrelDrum(ctx: CanvasRenderingContext2D, spec: WheelSpec, angleRad: number, reserve: number, pal: Palette): void {
     this.drawSpokedWheel(ctx, spec, angleRad, pal);
@@ -564,232 +843,467 @@ export class ExhibitionMovementCanvas {
     ctx.translate(spec.center.x, spec.center.y);
     ctx.rotate(angleRad);
 
-    // Brushed drum face recess
-    const drumR = spec.rootR * 0.9;
+    const drumR = spec.rootR * 0.92;
     ctx.beginPath();
     ctx.arc(0, 0, drumR, 0, Math.PI * 2);
-    const dg = ctx.createRadialGradient(-12, -12, 8, 0, 0, drumR);
-    dg.addColorStop(0, pal.brassLo);
-    dg.addColorStop(0.75, '#2b241b');
-    dg.addColorStop(1, '#1a1610');
+    const dg = ctx.createRadialGradient(-14, -14, 10, 0, 0, drumR);
+    dg.addColorStop(0, pal.barrelDrumHi);
+    dg.addColorStop(0.76, pal.barrelDrumLo);
+    dg.addColorStop(1, '#120e09');
     ctx.fillStyle = dg;
     ctx.fill();
 
-    // Visible blued-steel mainspring coil winding tightness reflects reserveRatio
+    // Curved Geneva-style spiral sunburst rays on barrel perimeter
+    ctx.save();
     ctx.beginPath();
-    const turns = 4.5 + reserve * 2.5;
-    const steps = 110;
+    ctx.arc(0, 0, drumR, 0, Math.PI * 2);
+    ctx.clip();
+    const spiralRays = 28;
+    for (let k = 0; k < spiralRays; k++) {
+      const a0 = (k * Math.PI * 2) / spiralRays;
+      ctx.beginPath();
+      ctx.moveTo(Math.cos(a0) * 14, Math.sin(a0) * 14);
+      ctx.quadraticCurveTo(
+        Math.cos(a0 + 0.42) * (drumR * 0.58),
+        Math.sin(a0 + 0.42) * (drumR * 0.58),
+        Math.cos(a0 + 0.22) * drumR,
+        Math.sin(a0 + 0.22) * drumR
+      );
+      ctx.strokeStyle = k % 2 === 0 ? 'rgba(255, 224, 148, 0.14)' : 'rgba(0, 0, 0, 0.16)';
+      ctx.lineWidth = 2.0;
+      ctx.stroke();
+    }
+    ctx.restore();
+
+    // Crisp recessed drum lip bevel
+    ctx.beginPath();
+    ctx.arc(0, 0, drumR, 0, Math.PI * 2);
+    ctx.strokeStyle = pal.brassMid;
+    ctx.lineWidth = 1.1;
+    ctx.stroke();
+
+    // Coiled blued-steel mainspring (tension responds dynamically to reserveRatio!)
+    const turns = 4.6 + reserve * 2.6;
+    const steps = 135;
+    ctx.beginPath();
     for (let i = 0; i <= steps; i++) {
       const u = i / steps;
       const a = u * turns * Math.PI * 2;
-      const r = 14 + u * (drumR - 18) * (0.86 + 0.14 * (1 - reserve));
+      const r = 13 + u * (drumR - 17) * (0.86 + 0.14 * (1 - reserve));
       if (i === 0) ctx.moveTo(Math.cos(a) * r, Math.sin(a) * r);
       else ctx.lineTo(Math.cos(a) * r, Math.sin(a) * r);
     }
+    ctx.strokeStyle = 'rgba(0, 0, 0, 0.55)';
+    ctx.lineWidth = 3.1;
+    ctx.stroke();
+    ctx.strokeStyle = pal.bluedMid;
+    ctx.lineWidth = 2.2;
+    ctx.stroke();
     ctx.strokeStyle = pal.bluedHi;
-    ctx.lineWidth = 2.0;
+    ctx.lineWidth = 0.75;
     ctx.stroke();
 
     ctx.restore();
   }
 
   /**
-   * Draws the authentic 12° elbow Swiss Lever Pallet Fork, translucent ruby entry/exit stones,
-   * drop impulse spark, guard dart, and fork horns engaging the balance roller!
+   * Sculpted Swiss Lever Pallet Fork (Maşa):
+   * - Tapered mirror-beveled steel shaft reaching leftward to lForkTip (78.59)
+   * - Curved precision fork horns cradling the 1:1 ruby impulse pin at ±26°
+   * - Fine tapered guard pin (dart) pointing to -lDart (78.03, exact 0.80 px clearance!)
+   * - Sculpted twin curved anchor arms sweeping directly to entryStoneLocal & exitStoneLocal
+   * - Machined ruby jewel clamping slots framing both escape-circle stones (r = 38.0!)
    */
   private drawSwissLeverPalletFork(ctx: CanvasRenderingContext2D, kin: CaliberKinematics, pal: Palette): void {
     const p = CALIBER_PIVOTS.pallet;
-    const rArm = ESCAPEMENT_SPEC.rArm; // 21.94
     const lTip = ESCAPEMENT_SPEC.lForkTip; // 78.59
     const lDart = ESCAPEMENT_SPEC.lDart; // 78.03
+    const entry = ESCAPEMENT_SPEC.entryStoneLocal;
+    const exit = ESCAPEMENT_SPEC.exitStoneLocal;
 
     ctx.save();
     ctx.translate(p.x, p.y);
     ctx.rotate(kin.palletAngleRad);
 
-    // Subtle drop shadow
+    const steelGrad = ctx.createLinearGradient(0, -18, 0, 18);
+    steelGrad.addColorStop(0, pal.steelHi);
+    steelGrad.addColorStop(0.45, pal.steelMid);
+    steelGrad.addColorStop(1, pal.steelLo);
+
+    const drawForkBody = (c: CanvasRenderingContext2D, ox = 0, oy = 0) => {
+      // Sculpted hub + tapered lever shaft + curved precision fork horns
+      c.beginPath();
+      c.moveTo(4.0 + ox, -3.6 + oy);
+      c.lineTo(-9 + ox, -4.4 + oy);
+      // Curved waist tapering toward banking pin clearance zone (x = -54)
+      c.quadraticCurveTo(-28 + ox, -2.1 + oy, -54 + ox, -1.7 + oy);
+      c.lineTo(-lTip + 14.5 + ox, -1.8 + oy);
+      // Upper curved fork horn cradling impulse pin
+      c.quadraticCurveTo(-lTip + 9 + ox, -4.4 + oy, -lTip + 0.8 + ox, -7.8 + oy);
+      c.quadraticCurveTo(-lTip - 0.6 + ox, -7.0 + oy, -lTip + 1.6 + ox, -5.6 + oy);
+      c.quadraticCurveTo(-lTip + 7.2 + ox, -2.6 + oy, -lTip + 10.6 + ox, -1.5 + oy);
+      // Inner horn concavity slot
+      c.lineTo(-lTip + 11.4 + ox, 0 + oy);
+      c.lineTo(-lTip + 10.6 + ox, 1.5 + oy);
+      // Lower curved fork horn
+      c.quadraticCurveTo(-lTip + 7.2 + ox, 2.6 + oy, -lTip + 1.6 + ox, 5.6 + oy);
+      c.quadraticCurveTo(-lTip - 0.6 + ox, 7.0 + oy, -lTip + 0.8 + ox, 7.8 + oy);
+      c.quadraticCurveTo(-lTip + 9 + ox, 4.4 + oy, -lTip + 14.5 + ox, 1.8 + oy);
+      c.lineTo(-54 + ox, 1.7 + oy);
+      c.quadraticCurveTo(-28 + ox, 2.1 + oy, -9 + ox, 4.4 + oy);
+      c.lineTo(4.0 + ox, 3.6 + oy);
+      c.closePath();
+    };
+
+    const drawAnchorArm = (c: CanvasRenderingContext2D, stone: Pt, signY: 1 | -1, ox = 0, oy = 0) => {
+      // Curved twin anchor arm sweeping smoothly from hub directly to exact ruby stone center
+      const len = Math.hypot(stone.x, stone.y);
+      const ang = Math.atan2(stone.y, stone.x);
+      c.save();
+      c.translate(ox, oy);
+      c.rotate(ang);
+      c.beginPath();
+      c.moveTo(0, -signY * 2.1);
+      c.quadraticCurveTo(len * 0.48, -signY * 7.6, len - 2.6, -signY * 2.6);
+      // Clamping slot framing the ruby stone
+      c.lineTo(len + 1.8, -signY * 2.2);
+      c.lineTo(len + 2.0, -signY * 0.9);
+      c.lineTo(len - 2.2, -signY * 0.9);
+      c.lineTo(len - 2.2, signY * 1.4);
+      c.lineTo(len + 1.4, signY * 1.4);
+      c.lineTo(len + 1.0, signY * 2.8);
+      c.lineTo(len - 3.6, signY * 2.6);
+      c.quadraticCurveTo(len * 0.46, -signY * 2.2, 0, signY * 2.8);
+      c.closePath();
+      c.fill();
+      if (ox === 0 && oy === 0) c.stroke();
+      c.restore();
+    };
+
+    // Soft drop shadow beneath entire fork assembly
     ctx.save();
-    ctx.translate(1.2, 1.8);
-    ctx.strokeStyle = 'rgba(0,0,0,0.38)';
-    ctx.lineWidth = 5.5;
-    ctx.lineCap = 'round';
-    ctx.beginPath();
-    ctx.moveTo(0, 0);
-    ctx.lineTo(-lTip + 4, 0);
-    ctx.stroke();
+    ctx.fillStyle = 'rgba(0, 0, 0, 0.44)';
+    drawForkBody(ctx, 1.3, 2.0);
+    ctx.fill();
+    drawAnchorArm(ctx, entry, -1, 1.3, 2.0);
+    drawAnchorArm(ctx, exit, 1, 1.3, 2.0);
     ctx.restore();
 
-    // 1. Pallet arm lever reaching leftward toward balance safety/impulse roller
-    const armGrad = ctx.createLinearGradient(0, -6, 0, 6);
-    armGrad.addColorStop(0, pal.steelHi);
-    armGrad.addColorStop(0.5, pal.steelMid);
-    armGrad.addColorStop(1, pal.steelLo);
-    ctx.fillStyle = armGrad;
-    ctx.strokeStyle = 'rgba(255,255,255,0.45)';
+    // Sculpted anchor arms with mirror bevel outlines
+    ctx.fillStyle = steelGrad;
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.48)';
     ctx.lineWidth = 0.5;
+    drawAnchorArm(ctx, entry, -1);
+    drawAnchorArm(ctx, exit, 1);
 
-    ctx.beginPath();
-    ctx.moveTo(0, -4.2);
-    ctx.lineTo(-lTip + 11, -3.4);
-    // Upper fork horn
-    ctx.lineTo(-lTip, -8.5);
-    ctx.lineTo(-lTip + 1.5, -10.0);
-    ctx.lineTo(-lTip + 12, -1.6);
-    ctx.lineTo(-lTip + 12, 1.6);
-    // Lower fork horn
-    ctx.lineTo(-lTip + 1.5, 10.0);
-    ctx.lineTo(-lTip, 8.5);
-    ctx.lineTo(-lTip + 11, 3.4);
-    ctx.lineTo(0, 4.2);
-    ctx.closePath();
+    // Pallet fork body
+    drawForkBody(ctx);
+    ctx.fillStyle = steelGrad;
     ctx.fill();
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.52)';
+    ctx.lineWidth = 0.5;
     ctx.stroke();
 
-    // Guard dart pointing cleanly toward balance safety roller (0.80 px clearance!)
+    // Polished dark-steel center spine specular ridge along shaft
     ctx.beginPath();
-    ctx.moveTo(-lTip + 12, 0);
+    ctx.moveTo(-8, 0);
+    ctx.lineTo(-lTip + 14, 0);
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.58)';
+    ctx.lineWidth = 0.7;
+    ctx.stroke();
+
+    // Fine tapered guard pin (dart) in gleaming gold/steel pointing to exact -lDart (0.80 px clearance!)
+    ctx.beginPath();
+    ctx.moveTo(-lTip + 12.2, -0.75);
     ctx.lineTo(-lDart, 0);
-    ctx.strokeStyle = pal.brassHi;
-    ctx.lineWidth = 1.6;
-    ctx.stroke();
-
-    // 2. 12° elbowed pallet stone arms reaching right toward the 15-club-tooth escape wheel
-    const elbowRad = -ESCAPEMENT_SPEC.elbowDeg * DEG2RAD;
-    ctx.save();
-    ctx.rotate(elbowRad);
-
-    // Entry & exit anchor arms
-    ctx.beginPath();
-    ctx.moveTo(0, 0);
-    ctx.lineTo(12, -rArm);
-    ctx.lineTo(24, -rArm + 2);
-    ctx.lineTo(22, -rArm + 6.5);
-    ctx.lineTo(9, -rArm + 5.5);
-    ctx.lineTo(5, 0);
-    ctx.lineTo(9, rArm - 5.5);
-    ctx.lineTo(22, rArm - 6.5);
-    ctx.lineTo(24, rArm - 2);
-    ctx.lineTo(12, rArm);
+    ctx.lineTo(-lTip + 12.2, 0.75);
     ctx.closePath();
-    ctx.fillStyle = armGrad;
+    ctx.fillStyle = pal.brassHi;
     ctx.fill();
-    ctx.strokeStyle = 'rgba(255,255,255,0.42)';
-    ctx.lineWidth = 0.55;
+    ctx.strokeStyle = pal.brassLo;
+    ctx.lineWidth = 0.35;
     ctx.stroke();
 
-    // Translucent ruby entry stone & exit stone
-    const drawStone = (sx: number, sy: number, tilt: number, glow: number) => {
+    // Translucent magenta-ruby pallet stones seated STRICTLY at entryStoneLocal & exitStoneLocal (r = 38.0!)
+    const drawPalletStone = (stone: Pt, isEntry: boolean, spark: number) => {
+      const escRest = {
+        x: CALIBER_PIVOTS.escape.x - p.x,
+        y: CALIBER_PIVOTS.escape.y - p.y
+      };
+      // Tangential orientation relative to escape wheel locking circle
+      const radAng = Math.atan2(stone.y - escRest.y, stone.x - escRest.x);
+      const tangAng = radAng + (isEntry ? 0.28 : -0.28);
+
       ctx.save();
-      ctx.translate(sx, sy);
-      ctx.rotate(tilt);
-      if (glow > 0.05) {
-        const gg = ctx.createRadialGradient(0, 0, 0.5, 0, 0, 9);
-        gg.addColorStop(0, `rgba(255, 118, 150, ${(glow * 0.78).toFixed(3)})`);
-        gg.addColorStop(1, 'rgba(255, 64, 96, 0)');
+      ctx.translate(stone.x, stone.y);
+      ctx.rotate(tangAng);
+
+      // Subtle impulse glint ONLY when rubySpark > 0.04
+      if (spark > 0.04) {
+        const gg = ctx.createRadialGradient(0, 0, 0.4, 0, 0, 8.8);
+        gg.addColorStop(0, `rgba(255, 134, 178, ${(spark * 0.82).toFixed(3)})`);
+        gg.addColorStop(0.55, `rgba(232, 48, 102, ${(spark * 0.34).toFixed(3)})`);
+        gg.addColorStop(1, 'rgba(232, 48, 102, 0)');
         ctx.fillStyle = gg;
         ctx.beginPath();
-        ctx.arc(0, 0, 9, 0, Math.PI * 2);
+        ctx.arc(0, 0, 8.8, 0, Math.PI * 2);
         ctx.fill();
       }
-      ctx.fillStyle = pal.rubyCore;
+
+      // Synthetic ruby prism with distinct locking face & angled impulse plane
+      ctx.beginPath();
+      ctx.moveTo(-3.4, -1.55);
+      ctx.lineTo(2.4, -1.55);
+      ctx.lineTo(3.8, -0.15); // angled impulse plane
+      ctx.lineTo(2.9, 1.55);  // locking corner
+      ctx.lineTo(-3.4, 1.55);
+      ctx.closePath();
+
+      const sg = ctx.createLinearGradient(-3, -1.5, 3, 1.5);
+      sg.addColorStop(0, pal.rubyHi);
+      sg.addColorStop(0.45, pal.rubyCore);
+      sg.addColorStop(1, pal.rubyRim);
+      ctx.fillStyle = sg;
+      ctx.fill();
+
       ctx.strokeStyle = pal.rubyHi;
-      ctx.lineWidth = 0.55;
-      ctx.fillRect(-3.6, -2.0, 7.2, 4.0);
-      ctx.strokeRect(-3.6, -2.0, 7.2, 4.0);
+      ctx.lineWidth = 0.52;
+      ctx.stroke();
+
+      // Highlight bevel on impulse plane
+      ctx.beginPath();
+      ctx.moveTo(2.2, -1.35);
+      ctx.lineTo(3.55, -0.15);
+      ctx.lineTo(2.8, 1.25);
+      ctx.strokeStyle = 'rgba(255, 232, 242, 0.82)';
+      ctx.lineWidth = 0.65;
+      ctx.stroke();
+
       ctx.restore();
     };
 
-    drawStone(20.5, -rArm + 4.2, 0.42, kin.rubySpark);
-    drawStone(20.5, rArm - 4.2, -0.42, kin.rubySpark * 0.7);
-    ctx.restore();
+    drawPalletStone(entry, true, kin.rubySpark);
+    drawPalletStone(exit, false, kin.rubySpark * 0.78);
 
     ctx.restore();
   }
 
   /**
-   * Draws free-sprung Balance Wheel (R=62.0, weighted=64.5), 8 timing screws,
-   * safety/impulse roller, and breathing Breguet blued overcoil hairspring.
+   * 1:1 Double Roller & Free-Sprung Balance Assembly (Rolex Cal. 4161 style):
+   * - Safety roller (r = 10.67) rotating strictly 1:1 with kin.rollerAngleRad,
+   *   carrying a machined crescent passing hollow centered at local angle 0 (+X).
+   * - Concentric impulse roller (r = 14.5) rotating strictly 1:1 with kin.rollerAngleRad,
+   *   carrying the crescent magenta-ruby impulse pin at local (rImp = 16.42, 0).
+   * - Breathing blued Parachrom-style overcoil hairspring with outer Breguet terminal curve & brass stud.
+   * - 4-spoke chamfered gold balance wheel (R = 62.0) with 8 inward-facing Microstella regulating screws!
    */
   private drawBalanceAssembly(ctx: CanvasRenderingContext2D, kin: CaliberKinematics, pal: Palette): void {
     const b = CALIBER_PIVOTS.balance;
     const rBal = ESCAPEMENT_SPEC.balanceR; // 62.0
     const rSafe = ESCAPEMENT_SPEC.rSafety; // 10.67
-    const rImp = ESCAPEMENT_SPEC.rImp; // 16.42
+    const rImpRoller = 14.5;
+    const rImpPin = ESCAPEMENT_SPEC.rImp; // 16.42
 
     ctx.save();
     ctx.translate(b.x, b.y);
 
-    // Balance safety roller + impulse ruby pin rotating directly with balance!
+    // 1. 1:1 Double Roller Assembly (Impulse Roller underneath + Safety Roller w/ crescent hollow on top)
     ctx.save();
-    ctx.rotate(kin.balanceAngleRad * 0.14);
+    ctx.rotate(kin.rollerAngleRad);
+
+    // Impulse roller shadow
     ctx.beginPath();
-    ctx.arc(0, 0, rSafe, 0, Math.PI * 2);
-    ctx.fillStyle = pal.steelMid;
+    ctx.arc(0.9, 1.3, rImpRoller, 0, Math.PI * 2);
+    ctx.fillStyle = 'rgba(0, 0, 0, 0.42)';
     ctx.fill();
-    ctx.strokeStyle = pal.steelHi;
-    ctx.lineWidth = 0.7;
+
+    // Impulse roller disc (r = 14.5)
+    ctx.beginPath();
+    ctx.arc(0, 0, rImpRoller, 0, Math.PI * 2);
+    const irg = ctx.createRadialGradient(-3.5, -3.5, 1.2, 0, 0, rImpRoller);
+    irg.addColorStop(0, pal.steelHi);
+    irg.addColorStop(0.55, pal.steelMid);
+    irg.addColorStop(1, pal.steelDark);
+    ctx.fillStyle = irg;
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.42)';
+    ctx.lineWidth = 0.6;
     ctx.stroke();
 
-    // Crescent impulse pin (ruby)
+    // Impulse pin mounting boss reaching from roller rim out to rImpPin = 16.42
     ctx.beginPath();
-    ctx.arc(rImp, 0, 2.2, 0, Math.PI * 2);
-    ctx.fillStyle = pal.rubyHi;
+    ctx.moveTo(rImpRoller - 2.6, -2.5);
+    ctx.lineTo(rImpPin + 1.8, -1.7);
+    ctx.lineTo(rImpPin + 1.8, 1.7);
+    ctx.lineTo(rImpRoller - 2.6, 2.5);
+    ctx.closePath();
+    ctx.fillStyle = pal.brassMid;
     ctx.fill();
+
+    // Bright synthetic ruby crescent impulse pin strictly at (rImp = 16.42, 0)
+    if (kin.rubySpark > 0.04) {
+      const ig = ctx.createRadialGradient(rImpPin, 0, 0.4, rImpPin, 0, 7.2);
+      ig.addColorStop(0, `rgba(255, 134, 178, ${(kin.rubySpark * 0.72).toFixed(3)})`);
+      ig.addColorStop(1, 'rgba(255, 64, 108, 0)');
+      ctx.fillStyle = ig;
+      ctx.beginPath();
+      ctx.arc(rImpPin, 0, 7.2, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.beginPath();
+    ctx.arc(rImpPin, 0, 2.05, -Math.PI * 0.45, Math.PI * 0.45, false);
+    ctx.closePath();
+    ctx.fillStyle = pal.rubyCore;
+    ctx.fill();
+    ctx.strokeStyle = pal.rubyHi;
+    ctx.lineWidth = 0.65;
+    ctx.stroke();
+
+    // Safety roller (r = 10.67) with machined crescent passing hollow facing local angle 0 (+X)!
+    ctx.beginPath();
+    const hollowHalf = 0.36; // ~20.6° arc crescent
+    ctx.arc(0, 0, rSafe, hollowHalf, Math.PI * 2 - hollowHalf, false);
+    ctx.quadraticCurveTo(rSafe * 0.56, 0, Math.cos(hollowHalf) * rSafe, Math.sin(hollowHalf) * rSafe);
+    ctx.closePath();
+    const srg = ctx.createRadialGradient(-2.8, -2.8, 0.8, 0, 0, rSafe);
+    srg.addColorStop(0, '#ffffff');
+    srg.addColorStop(0.5, pal.steelHi);
+    srg.addColorStop(1, pal.steelLo);
+    ctx.fillStyle = srg;
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(20, 24, 30, 0.55)';
+    ctx.lineWidth = 0.55;
+    ctx.stroke();
+
     ctx.restore();
 
-    // Breathing Breguet blued-steel overcoil hairspring
+    // 2. Breathing Blued Parachrom-Style Overcoil Hairspring
     ctx.save();
     ctx.scale(kin.hairspringScale, kin.hairspringScale);
+    const turns = 5.4;
+    const steps = 165;
+    const innerH = 8.4;
+    const outerH = rBal * 0.66;
     ctx.beginPath();
-    const turns = 4.6;
-    const steps = 140;
     for (let i = 0; i <= steps; i++) {
       const u = i / steps;
-      const a = u * turns * Math.PI * 2;
-      const r = 9.0 + u * (rBal * 0.64 - 9.0);
+      const a = u * turns * Math.PI * 2 - Math.PI * 0.64;
+      const r = innerH + u * (outerH - innerH);
       if (i === 0) ctx.moveTo(Math.cos(a) * r, Math.sin(a) * r);
       else ctx.lineTo(Math.cos(a) * r, Math.sin(a) * r);
     }
+    ctx.strokeStyle = 'rgba(0, 0, 0, 0.36)';
+    ctx.lineWidth = 2.0;
+    ctx.stroke();
     ctx.strokeStyle = pal.hairline;
+    ctx.lineWidth = 1.2;
+    ctx.stroke();
+
+    // Breguet overcoil terminal curve sweeping cleanly to top-left stud (keeps x > balance.x + 7.4 clear!)
+    const endA = turns * Math.PI * 2 - Math.PI * 0.64;
+    const endX = Math.cos(endA) * outerH;
+    const endY = Math.sin(endA) * outerH;
+    const studX = -20.0;
+    const studY = -44.0;
+    ctx.beginPath();
+    ctx.moveTo(endX, endY);
+    ctx.bezierCurveTo(endX - 6, endY - 12, studX + 10, studY + 4, studX, studY);
+    ctx.strokeStyle = pal.bluedHi;
     ctx.lineWidth = 1.25;
     ctx.stroke();
     ctx.restore();
 
-    // Oscillating free-sprung balance rim + 8 micro-poising timing screws
+    // Tiny stationary brass hairspring stud (piton) in top-left cavity (unobstructive!)
+    ctx.beginPath();
+    ctx.arc(-20.0, -44.0, 2.8, 0, Math.PI * 2);
+    ctx.fillStyle = pal.brassHi;
+    ctx.fill();
+    ctx.strokeStyle = pal.brassLo;
+    ctx.lineWidth = 0.55;
+    ctx.stroke();
+
+    // 3. Free-Sprung 4-Spoke Gold Balance Wheel (Rolex Cal. 4161 Glucydur/Microstella style!)
     ctx.save();
     ctx.rotate(kin.balanceAngleRad);
 
-    // Rim drop shadow
+    // Dynamic rim cast shadow
     ctx.beginPath();
-    ctx.arc(1.5, 2.4, rBal, 0, Math.PI * 2);
-    ctx.strokeStyle = 'rgba(0,0,0,0.34)';
-    ctx.lineWidth = 5.4;
+    ctx.arc(1.8, 2.8, rBal, 0, Math.PI * 2);
+    ctx.strokeStyle = 'rgba(0, 0, 0, 0.38)';
+    ctx.lineWidth = 5.8;
     ctx.stroke();
 
-    // Balance crossbar
-    ctx.fillStyle = pal.brassMid;
-    ctx.fillRect(-rBal, -2.5, rBal * 2, 5.0);
+    // 4 slender chamfered tapered spokes (at 45° offset so horizontal 0° stays crisp and airy!)
+    for (let s = 0; s < 4; s++) {
+      ctx.save();
+      ctx.rotate(s * (Math.PI / 2) + Math.PI / 4);
+      ctx.beginPath();
+      ctx.moveTo(9.0, -2.5);
+      ctx.lineTo(rBal - 2.6, -1.55);
+      ctx.lineTo(rBal - 2.6, 1.55);
+      ctx.lineTo(9.0, 2.5);
+      ctx.closePath();
+      const spg = ctx.createLinearGradient(0, -2.5, 0, 2.5);
+      spg.addColorStop(0, pal.brassHi);
+      spg.addColorStop(0.5, pal.brassMid);
+      spg.addColorStop(1, pal.brassLo);
+      ctx.fillStyle = spg;
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(255, 250, 224, 0.38)';
+      ctx.lineWidth = 0.45;
+      ctx.stroke();
+      ctx.restore();
+    }
 
-    // Rim
+    // Balance rim specular gold gradient
+    const rg = ctx.createLinearGradient(-rBal, -rBal, rBal, rBal);
+    rg.addColorStop(0, pal.brassHi);
+    rg.addColorStop(0.42, pal.brassMid);
+    rg.addColorStop(0.75, pal.brassHi);
+    rg.addColorStop(1, pal.brassLo);
     ctx.beginPath();
     ctx.arc(0, 0, rBal, 0, Math.PI * 2);
-    ctx.strokeStyle = pal.brassHi;
-    ctx.lineWidth = 4.8;
-    ctx.stroke();
-    ctx.strokeStyle = pal.brassLo;
-    ctx.lineWidth = 0.85;
+    ctx.strokeStyle = rg;
+    ctx.lineWidth = 5.2;
     ctx.stroke();
 
-    // 8 rim timing weights reaching R=64.5
+    // Outer & inner rim bevel crispness
+    ctx.beginPath();
+    ctx.arc(0, 0, rBal + 2.6, 0, Math.PI * 2);
+    ctx.strokeStyle = 'rgba(255, 252, 228, 0.45)';
+    ctx.lineWidth = 0.6;
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.arc(0, 0, rBal - 2.6, 0, Math.PI * 2);
+    ctx.strokeStyle = pal.brassLo;
+    ctx.lineWidth = 0.75;
+    ctx.stroke();
+
+    // 8 inward-facing Microstella regulating screws on inner rim bevel (R ≈ 57.2)
     for (let k = 0; k < 8; k++) {
       const a = (k * Math.PI * 2) / 8;
+      const mx = Math.cos(a) * 57.2;
+      const my = Math.sin(a) * 57.2;
+      ctx.save();
+      ctx.translate(mx, my);
+      ctx.rotate(a);
       ctx.beginPath();
-      ctx.arc(Math.cos(a) * ESCAPEMENT_SPEC.balanceWeightedR, Math.sin(a) * ESCAPEMENT_SPEC.balanceWeightedR, 2.0, 0, Math.PI * 2);
+      ctx.arc(0, 0, 2.25, 0, Math.PI * 2);
       ctx.fillStyle = pal.brassHi;
       ctx.fill();
       ctx.strokeStyle = pal.brassLo;
-      ctx.lineWidth = 0.5;
+      ctx.lineWidth = 0.45;
       ctx.stroke();
+      // Tiny Microstella star/nut slot mark
+      ctx.strokeStyle = 'rgba(72, 48, 12, 0.78)';
+      ctx.lineWidth = 0.55;
+      ctx.beginPath();
+      ctx.moveTo(-1.2, 0);
+      ctx.lineTo(1.2, 0);
+      ctx.moveTo(0, -1.2);
+      ctx.lineTo(0, 1.2);
+      ctx.stroke();
+      ctx.restore();
     }
 
     ctx.restore();
@@ -797,8 +1311,9 @@ export class ExhibitionMovementCanvas {
   }
 
   /**
-   * Renders a chamfered haute-horlogerie bridge polygon with clipped Côtes de Genève stripes,
-   * drop shadow, pointer-responsive 45° hand-beveled anglage rim, gold chaton jewels, and blued screws.
+   * Chamfered haute-horlogerie openwork bridge with clipped Côtes de Genève stripes,
+   * optional evenodd circular mainspring aperture, genuine 45° mirror bevel anglage,
+   * 18k gold chatons, magenta-ruby bearings, compact Paraflex/Incabloc shock spring, and blued screws.
    */
   private drawBridge(
     ctx: CanvasRenderingContext2D,
@@ -807,13 +1322,17 @@ export class ExhibitionMovementCanvas {
     options: {
       jewels: readonly { readonly x: number; readonly y: number; readonly r: number }[];
       screws: readonly { readonly x: number; readonly y: number; readonly r: number; readonly angle: number }[];
+      aperture?: { readonly x: number; readonly y: number; readonly r: number };
+      skipJewelAt?: Pt;
       spark?: number;
-      fleurisanne?: boolean;
-      swanNeck?: Pt;
-      slender?: boolean;
+      shockSpring?: Pt;
+      cornerR?: number;
     }
   ): void {
-    const tracePath = (c: CanvasRenderingContext2D, ox = 0, oy = 0) => {
+    const cornerR = options.cornerR ?? 11;
+    const ap = options.aperture;
+
+    const traceOuter = (c: CanvasRenderingContext2D, ox = 0, oy = 0) => {
       const n = poly.length;
       c.beginPath();
       for (let i = 0; i < n; i++) {
@@ -826,7 +1345,7 @@ export class ExhibitionMovementCanvas {
         const v2y = next.y - curr.y;
         const l1 = Math.hypot(v1x, v1y) || 1;
         const l2 = Math.hypot(v2x, v2y) || 1;
-        const rad = Math.min(options.slender ? 10 : 14, l1 * 0.28, l2 * 0.28);
+        const rad = Math.min(cornerR, l1 * 0.28, l2 * 0.28);
         const ax = curr.x + (v1x / l1) * rad + ox;
         const ay = curr.y + (v1y / l1) * rad + oy;
         const bx = curr.x + (v2x / l2) * rad + ox;
@@ -838,157 +1357,136 @@ export class ExhibitionMovementCanvas {
       c.closePath();
     };
 
-    // 1. Grounded cast shadow + 3D milled vertical bridge thickness wall
+    const traceBridgeShape = (c: CanvasRenderingContext2D, ox = 0, oy = 0) => {
+      traceOuter(c, ox, oy);
+      if (ap) {
+        c.moveTo(ap.x + ap.r + ox, ap.y + oy);
+        c.arc(ap.x + ox, ap.y + oy, ap.r, 0, Math.PI * 2, true);
+        c.closePath();
+      }
+    };
+
+    // 1. Grounded cast shadow & milled bridge wall thickness
     ctx.save();
-    tracePath(ctx, 3.2, 5.2);
+    traceBridgeShape(ctx, 2.8, 4.6);
     ctx.fillStyle = 'rgba(0, 0, 0, 0.42)';
-    ctx.fill();
-    tracePath(ctx, 0, 2.2);
+    ctx.fill('evenodd');
+    traceBridgeShape(ctx, 0, 1.9);
     ctx.fillStyle = pal.bridgeDeep;
-    ctx.fill();
+    ctx.fill('evenodd');
     ctx.restore();
 
-    // 2. Clipped Côtes de Genève brushed stripes
+    // 2. Clipped Côtes de Genève brushed stripes + subtle pointer-swept sheen
     ctx.save();
-    tracePath(ctx);
-    ctx.clip();
+    traceBridgeShape(ctx);
+    ctx.clip('evenodd');
 
-    const stripeW = 20;
-    const shift = (this.ptrX - 0.5) * 14;
+    const stripeW = 19;
+    const shift = (this.ptrX - 0.5) * 12;
     for (let sx = -stripeW * 2; sx < CALIBER_W + stripeW * 2; sx += stripeW) {
       const sg = ctx.createLinearGradient(sx + shift, 0, sx + stripeW + shift, 0);
       sg.addColorStop(0, pal.bridgeLo);
       sg.addColorStop(0.32, pal.bridgeHi);
-      sg.addColorStop(0.65, pal.bridgeMid);
+      sg.addColorStop(0.68, pal.bridgeMid);
       sg.addColorStop(1, pal.bridgeDeep);
       ctx.fillStyle = sg;
       ctx.fillRect(sx, 0, stripeW + 1, CALIBER_H);
     }
 
-    // Subtle light sweep following pointer across bridge top
     const sweep = ctx.createRadialGradient(
       this.ptrX * CALIBER_W,
       this.ptrY * CALIBER_H,
-      20,
+      16,
       this.ptrX * CALIBER_W,
       this.ptrY * CALIBER_H,
-      260
+      240
     );
-    sweep.addColorStop(0, 'rgba(255, 252, 240, 0.22)');
-    sweep.addColorStop(1, 'rgba(255, 252, 240, 0)');
+    sweep.addColorStop(0, 'rgba(255, 255, 255, 0.24)');
+    sweep.addColorStop(1, 'rgba(255, 255, 255, 0)');
     ctx.fillStyle = sweep;
     ctx.fillRect(0, 0, CALIBER_W, CALIBER_H);
 
-    // Optional Fleurisanne scrollwork engraving on Balance Cock
-    if (options.fleurisanne && options.swanNeck) {
-      const bc = options.swanNeck;
-      ctx.strokeStyle = pal.engraving;
-      ctx.lineWidth = 0.95;
-      // Central spine leaf acanthus scrollwork
-      ctx.beginPath();
-      ctx.moveTo(26, bc.y - 22);
-      ctx.bezierCurveTo(44, bc.y - 34, 54, bc.y - 8, 42, bc.y - 2);
-      ctx.bezierCurveTo(30, bc.y + 4, 48, bc.y + 32, 26, bc.y + 22);
-      ctx.stroke();
-
-      // Delicate upper & lower volute curls
-      ctx.beginPath();
-      ctx.arc(54, bc.y - 16, 7.5, 0.4, Math.PI * 1.75);
-      ctx.stroke();
-      ctx.beginPath();
-      ctx.arc(54, bc.y + 16, 7.5, Math.PI * 0.25, Math.PI * 1.6);
-      ctx.stroke();
-      ctx.beginPath();
-      ctx.moveTo(62, bc.y - 6);
-      ctx.quadraticCurveTo(84, bc.y - 10, 102, bc.y - 4);
-      ctx.moveTo(62, bc.y + 6);
-      ctx.quadraticCurveTo(84, bc.y + 10, 102, bc.y + 4);
-      ctx.stroke();
-    }
-
     ctx.restore();
 
-    // 3. True 45° hand-beveled anglage rim
+    // 3. Genuine 45° hand-beveled mirror anglage (dark undercut wall + gleaming catchlight rim)
     ctx.save();
-    tracePath(ctx);
+    traceBridgeShape(ctx);
     ctx.strokeStyle = pal.anglageLo;
-    ctx.lineWidth = 3.0;
+    ctx.lineWidth = 2.8;
     ctx.stroke();
 
-    tracePath(ctx);
+    traceBridgeShape(ctx);
     ctx.strokeStyle = pal.anglageHi;
-    ctx.lineWidth = 1.25;
+    ctx.lineWidth = 1.15;
     ctx.stroke();
     ctx.restore();
 
-    // 4. Glashütte Swan-Neck micrometer regulator + Incabloc lyre shock spring
-    if (options.swanNeck) {
-      const bc = options.swanNeck;
+    // Inner chamfered bevel ring specifically around barrel mainspring aperture
+    if (ap) {
       ctx.save();
-      // Swan-neck polished spring arc
       ctx.beginPath();
-      ctx.moveTo(bc.x - 16, bc.y - 26);
-      ctx.bezierCurveTo(bc.x + 12, bc.y - 30, bc.x + 28, bc.y - 4, bc.x + 12, bc.y + 14);
-      ctx.strokeStyle = 'rgba(0,0,0,0.45)';
-      ctx.lineWidth = 4.2;
-      ctx.lineCap = 'round';
+      ctx.arc(ap.x, ap.y, ap.r + 1.8, 0, Math.PI * 2);
+      ctx.strokeStyle = pal.anglageHi;
+      ctx.lineWidth = 0.85;
       ctx.stroke();
-
-      ctx.strokeStyle = pal.steelHi;
-      ctx.lineWidth = 2.4;
-      ctx.stroke();
-
-      // Adjusting micrometer screw at swan-neck tail
-      this.drawBluedScrew(ctx, bc.x + 19, bc.y + 12, 3.6, 0.3, pal);
       ctx.restore();
     }
 
-    // 5. 18k Gold chatons & synthetic ruby jewel bearings
+    // 4. 18k gold chatons & magenta-ruby bearings (skip floating aperture center jewel — mounted in ratchet hub in L5.5!)
     for (const j of options.jewels) {
+      if (options.skipJewelAt && Math.hypot(j.x - options.skipJewelAt.x, j.y - options.skipJewelAt.y) < 1.0) {
+        continue;
+      }
       this.drawRubyChaton(ctx, j.x, j.y, j.r, pal, options.spark ?? 0);
     }
 
-    // Incabloc golden lyre spring atop balance center ruby
-    if (options.swanNeck) {
-      const bc = options.swanNeck;
+    // 5. Compact Paraflex/Incabloc gold lyre shock spring atop free-sprung balance bridge boss
+    if (options.shockSpring) {
+      const bc = options.shockSpring;
       ctx.save();
       ctx.translate(bc.x, bc.y);
       ctx.strokeStyle = pal.brassHi;
-      ctx.lineWidth = 1.15;
+      ctx.lineWidth = 1.0;
       ctx.beginPath();
-      ctx.arc(0, 0, 12.2, -2.2, 2.2);
+      ctx.arc(0, 0, 7.1, -2.1, 2.1);
       ctx.stroke();
       ctx.beginPath();
-      ctx.moveTo(-4, -10.5);
-      ctx.quadraticCurveTo(0, -14.2, 4, -10.5);
-      ctx.moveTo(-4, 10.5);
-      ctx.quadraticCurveTo(0, 14.2, 4, 10.5);
+      ctx.moveTo(-2.6, -6.2);
+      ctx.quadraticCurveTo(0, -8.2, 2.6, -6.2);
+      ctx.moveTo(-2.6, 6.2);
+      ctx.quadraticCurveTo(0, 8.2, 2.6, 6.2);
       ctx.stroke();
       ctx.restore();
     }
 
-    // 6. Thermally blued steel bridge screws
+    // 6. Thermally blued slotted mounting screws
     for (const sc of options.screws) {
       this.drawBluedScrew(ctx, sc.x, sc.y, sc.r, sc.angle, pal);
     }
   }
 
   /**
-   * L5.5: Upper black-polish keyless works steel (stem, Breguet pinion, sliding clutch,
-   * flexing cliquet/click, sunburst Ratchet wheel, and Crown wheel tangent at y=150.0).
+   * L5.5: Upper black-polish keyless works steel:
+   * - Horizontal winding stem along exact STEM_AXIS_Y = 150.0
+   * - Breguet pinion at CALIBER_PIVOTS.breguetPinion & sliding clutch at CALIBER_PIVOTS.slidingClutch
+   * - 5-spoke skeletonized sunburst steel Ratchet Wheel (48T) exposing coiled blued mainspring beneath
+   * - Sunburst brushed steel Crown Wheel (32T) tangent strictly at y = 150.0
+   * - Flexing click (cliquet) + curved blued click spring engaging ratchet teeth cleanly
+   * - Jewel chaton + hollow center retaining screw grounded on the ratchet wheel hub!
    */
   private drawKeylessWorks(ctx: CanvasRenderingContext2D, kin: CaliberKinematics, pal: Palette): void {
     const crown = CALIBER_PIVOTS.crown;
     const ratchet = CALIBER_PIVOTS.barrel;
     const clutch = CALIBER_PIVOTS.slidingClutch;
     const breguet = CALIBER_PIVOTS.breguetPinion;
-
-    // 1. Horizontal winding stem along exact y = 150.0 exiting right flank toward crown!
     const clutchShift = kin.settingClutchPulse * -6.0;
+
+    // 1. Horizontal winding stem along exact y = 150.0
     ctx.save();
-    ctx.fillStyle = pal.steelLo;
-    ctx.fillRect(breguet.x - 10, STEM_AXIS_Y - 5, CALIBER_W - breguet.x + 14, 10);
-    const stemGrad = ctx.createLinearGradient(0, STEM_AXIS_Y - 4, 0, STEM_AXIS_Y + 4);
+    ctx.fillStyle = 'rgba(0, 0, 0, 0.45)';
+    ctx.fillRect(breguet.x - 10, STEM_AXIS_Y - 3.2, CALIBER_W - breguet.x + 14, 9.6);
+
+    const stemGrad = ctx.createLinearGradient(0, STEM_AXIS_Y - 3.8, 0, STEM_AXIS_Y + 3.8);
     stemGrad.addColorStop(0, pal.steelHi);
     stemGrad.addColorStop(0.5, pal.steelMid);
     stemGrad.addColorStop(1, pal.steelLo);
@@ -998,9 +1496,9 @@ export class ExhibitionMovementCanvas {
     // Breguet pinion at crown wheel bottom tangent (y = 150.0)
     ctx.fillStyle = pal.steelHi;
     ctx.fillRect(breguet.x - 6, STEM_AXIS_Y - 8, 12, 16);
-    ctx.strokeStyle = pal.steelLo;
-    ctx.lineWidth = 1.0;
-    for (let tx = -4; tx <= 4; tx += 3) {
+    ctx.strokeStyle = pal.steelDark;
+    ctx.lineWidth = 0.9;
+    for (let tx = -4; tx <= 4; tx += 2.6) {
       ctx.beginPath();
       ctx.moveTo(breguet.x + tx, STEM_AXIS_Y - 8);
       ctx.lineTo(breguet.x + tx, STEM_AXIS_Y + 8);
@@ -1010,21 +1508,27 @@ export class ExhibitionMovementCanvas {
     // Sliding clutch collar at x = 688
     ctx.fillStyle = stemGrad;
     ctx.fillRect(clutch.x - 9 + clutchShift, STEM_AXIS_Y - 10, 18, 20);
-    ctx.strokeStyle = 'rgba(0,0,0,0.45)';
-    ctx.lineWidth = 1;
+    ctx.strokeStyle = 'rgba(0, 0, 0, 0.52)';
+    ctx.lineWidth = 0.95;
     ctx.strokeRect(clutch.x - 9 + clutchShift, STEM_AXIS_Y - 10, 18, 20);
+    ctx.beginPath();
+    ctx.moveTo(clutch.x - 4 + clutchShift, STEM_AXIS_Y - 10);
+    ctx.lineTo(clutch.x - 4 + clutchShift, STEM_AXIS_Y + 10);
+    ctx.moveTo(clutch.x + 4 + clutchShift, STEM_AXIS_Y - 10);
+    ctx.lineTo(clutch.x + 4 + clutchShift, STEM_AXIS_Y + 10);
+    ctx.stroke();
     ctx.restore();
 
-    // 2. Coaxial Sunburst Ratchet Wheel (rotates ONLY on manual crown wind!)
+    // 2. 5-spoke skeletonized sunburst steel Ratchet Wheel (48T, tooth 0 tip at local angle 0!)
     this.drawSpokedWheel(
       ctx,
       CALIBER_WHEELS.ratchet,
       kin.ratchetAngleRad + this.meshPhases.ratchet.wheelPhase,
       pal,
-      { steel: true, sunburst: true }
+      { steel: true, sunburst: true, slenderSpokes: true }
     );
 
-    // 3. Crown Wheel (meshes with Ratchet, exact bottom tangent y=150.0!)
+    // 3. Sunburst brushed steel Crown Wheel (32T, exact bottom tangent y = 150.0, tooth 0 tip at local angle 0!)
     this.drawSpokedWheel(
       ctx,
       CALIBER_WHEELS.crown,
@@ -1033,64 +1537,58 @@ export class ExhibitionMovementCanvas {
       { steel: true, sunburst: true }
     );
 
-    // 4. Center retaining screws on Ratchet & Crown wheels
-    this.drawBluedScrew(ctx, ratchet.x, ratchet.y, 9.2, kin.ratchetAngleRad + 0.45, pal);
-    this.drawBluedScrew(ctx, crown.x, crown.y, 7.6, kin.crownAngleRad - 0.3, pal);
+    // 4. Grounded jewel chaton & center retaining screw on Ratchet hub (hosts barrelBridge.jewels[0] cleanly!)
+    this.drawRubyChaton(ctx, ratchet.x, ratchet.y, 7.6, pal, 0);
+    this.drawBluedScrew(ctx, ratchet.x, ratchet.y, 4.4, kin.ratchetAngleRad + 0.45, pal);
 
-    // 5. Flexing Click (Cliquet) & curved click spring engaging ratchet teeth
+    // Crown wheel center retaining screw
+    this.drawBluedScrew(ctx, crown.x, crown.y, 7.2, kin.crownAngleRad - 0.32, pal);
+
+    // 5. Flexing Click (Cliquet) & curved blued click spring engaging ratchet teeth cleanly
     ctx.save();
-    const clickPivotX = ratchet.x - 42;
-    const clickPivotY = ratchet.y - 38;
-    ctx.translate(clickPivotX, clickPivotY);
-    ctx.rotate(-0.18 + kin.cliquetFlex * 0.14);
+    ctx.translate(ratchet.x - 40, ratchet.y - 38);
+    ctx.rotate(-0.16 + kin.cliquetFlex * 0.14);
 
-    // Click body
+    // Curved blued click spring hugging click tail
+    ctx.beginPath();
+    ctx.moveTo(-2, -1);
+    ctx.quadraticCurveTo(-18, 12, -11, 29);
+    ctx.strokeStyle = pal.bluedHi;
+    ctx.lineWidth = 1.65;
+    ctx.lineCap = 'round';
+    ctx.stroke();
+
+    // Click pawl steel body
     ctx.beginPath();
     ctx.moveTo(-6, -4);
-    ctx.quadraticCurveTo(10, -8, 22, 5);
-    ctx.lineTo(15, 9);
+    ctx.quadraticCurveTo(9, -7, 20, 4);
+    ctx.lineTo(13, 8);
     ctx.quadraticCurveTo(4, 2, -6, 5);
     ctx.closePath();
     ctx.fillStyle = pal.steelHi;
     ctx.fill();
-    ctx.strokeStyle = 'rgba(0,0,0,0.45)';
-    ctx.lineWidth = 0.8;
+    ctx.strokeStyle = 'rgba(0, 0, 0, 0.48)';
+    ctx.lineWidth = 0.75;
     ctx.stroke();
 
-    // Blued click screw + curved blued click spring hugging click tail
-    ctx.beginPath();
-    ctx.moveTo(-2, -3);
-    ctx.quadraticCurveTo(-18, 12, -10, 32);
-    ctx.strokeStyle = pal.bluedHi;
-    ctx.lineWidth = 1.6;
-    ctx.lineCap = 'round';
-    ctx.stroke();
-    this.drawBluedScrew(ctx, 0, 0, 3.8, 1.1, pal);
+    this.drawBluedScrew(ctx, 0, 0, 3.6, 1.05, pal);
     ctx.restore();
   }
 
-  public draw(nowMs: number): void {
+  private renderFrame(): void {
     const ctx = this.ctx;
     if (!ctx) return;
 
-    const dtDark = 1;
-    this.dark += (this.targetDark - this.dark) * dtDark;
-    if (this.winding.settingClutchPulse > 0.01) {
-      this.winding.settingClutchPulse *= 0.9;
-    } else {
-      this.winding.settingClutchPulse = 0;
-    }
-
     const isNight = this.dark > 0.5;
     const pal = getPalette(this.dark);
-    const kin = evaluateCaliberState(this.reducedMotion ? 0 : nowMs + this.timeOffsetMs, this.winding);
+    const kin = evaluateCaliberState(this.reducedMotion ? 0 : this.simTimeMs, this.winding);
     this.lastKinematics = kin;
 
     const w = this.w;
     const h = this.h;
     ctx.clearRect(0, 0, w, h);
 
-    // Main backdrop fill matching mainplate beyond letterbox edge
+    // Backdrop matching mainplate beyond letterbox edge
     const bg = ctx.createLinearGradient(0, 0, 0, h);
     bg.addColorStop(0, pal.plateA);
     bg.addColorStop(1, pal.plateB);
@@ -1106,11 +1604,20 @@ export class ExhibitionMovementCanvas {
     ctx.translate(ox, oy);
     ctx.scale(scale, scale);
 
-    // L0: Cached Perlage Mainplate
+    // L0: Cached Perlage Mainplate + fixed steel Banking Pins
     const plate = this.ensurePlateCache(pal, isNight);
     ctx.drawImage(plate, 0, 0, CALIBER_W, CALIBER_H);
+    this.drawBankingPin(ctx, ESCAPEMENT_SPEC.bankingPinUpper, pal);
+    this.drawBankingPin(ctx, ESCAPEMENT_SPEC.bankingPinLower, pal);
 
-    // L1: Barrel Drum (with winding coil) + Center Wheel
+    // L1: Center golden wheel + Barrel brass drum (with mainspring coil) + 12-leaf steel center pinion
+    this.drawSpokedWheel(
+      ctx,
+      CALIBER_WHEELS.center,
+      kin.centerAngleRad + this.meshPhases.center.wheelPhase,
+      pal,
+      { slenderSpokes: true }
+    );
     this.drawBarrelDrum(
       ctx,
       CALIBER_WHEELS.barrel,
@@ -1118,63 +1625,127 @@ export class ExhibitionMovementCanvas {
       this.winding.reserveRatio,
       pal
     );
-    this.drawSpokedWheel(ctx, CALIBER_WHEELS.center, kin.centerAngleRad + this.meshPhases.center.wheelPhase, pal);
+    this.drawPinion(
+      ctx,
+      CALIBER_WHEELS.center,
+      kin.centerAngleRad + this.meshPhases.center.pinionPhase,
+      pal
+    );
 
-    // L2: Third Wheel
-    this.drawSpokedWheel(ctx, CALIBER_WHEELS.third, kin.thirdAngleRad + this.meshPhases.third.wheelPhase, pal);
+    // L2: Third golden wheel + 8-leaf steel third pinion
+    this.drawSpokedWheel(
+      ctx,
+      CALIBER_WHEELS.third,
+      kin.thirdAngleRad + this.meshPhases.third.wheelPhase,
+      pal,
+      { slenderSpokes: true }
+    );
+    this.drawPinion(
+      ctx,
+      CALIBER_WHEELS.third,
+      kin.thirdAngleRad + this.meshPhases.third.pinionPhase,
+      pal
+    );
 
-    // L3: Fourth Wheel + 15-Club-Tooth Escape Wheel
-    this.drawSpokedWheel(ctx, CALIBER_WHEELS.fourth, kin.fourthAngleRad + this.meshPhases.fourth.wheelPhase, pal);
-    this.drawClubEscapeWheel(ctx, CALIBER_WHEELS.escape, kin.escapeAngleRad + this.meshPhases.escape.wheelPhase, pal);
+    // L3: Fourth golden wheel + 8-leaf steel fourth pinion + 15-club-tooth Escape wheel + 7-leaf steel escape pinion
+    this.drawSpokedWheel(
+      ctx,
+      CALIBER_WHEELS.fourth,
+      kin.fourthAngleRad + this.meshPhases.fourth.wheelPhase,
+      pal,
+      { slenderSpokes: true }
+    );
+    this.drawPinion(
+      ctx,
+      CALIBER_WHEELS.fourth,
+      kin.fourthAngleRad + this.meshPhases.fourth.pinionPhase,
+      pal
+    );
+    this.drawClubEscapeWheel(
+      ctx,
+      CALIBER_WHEELS.escape,
+      kin.escapeAngleRad + this.meshPhases.escape.wheelPhase,
+      pal
+    );
+    this.drawPinion(
+      ctx,
+      CALIBER_WHEELS.escape,
+      kin.escapeAngleRad + this.meshPhases.escape.pinionPhase,
+      pal
+    );
 
-    // L4: Swiss Lever Pallet Fork + Balance Wheel & Breguet Hairspring
+    // L4: Sculpted Swiss Lever Pallet Fork (Maşa) + 1:1 Double Roller & Free-Sprung Balance Wheel
     this.drawSwissLeverPalletFork(ctx, kin, pal);
     this.drawBalanceAssembly(ctx, kin, pal);
 
-    // L5: 4 Real Chamfered Bridges (covering ALL 8 pivots!)
+    // L5: All 5 Rolex Cal. 4161-Inspired Openwork Chamfered Bridges
     this.drawBridge(ctx, BRIDGES.barrelBridge.polygon, pal, {
       jewels: BRIDGES.barrelBridge.jewels,
-      screws: BRIDGES.barrelBridge.screws
+      screws: BRIDGES.barrelBridge.screws,
+      aperture: BRIDGES.barrelBridge.mainspringAperture,
+      skipJewelAt: CALIBER_PIVOTS.barrel, // Mounted cleanly inside the ratchet hub in L5.5
+      cornerR: 12
     });
     this.drawBridge(ctx, BRIDGES.trainBridge.polygon, pal, {
       jewels: BRIDGES.trainBridge.jewels,
       screws: BRIDGES.trainBridge.screws,
-      slender: true
+      cornerR: 7
+    });
+    this.drawBridge(ctx, BRIDGES.escapeCock.polygon, pal, {
+      jewels: BRIDGES.escapeCock.jewels,
+      screws: BRIDGES.escapeCock.screws,
+      cornerR: 6
     });
     this.drawBridge(ctx, BRIDGES.palletBridge.polygon, pal, {
       jewels: BRIDGES.palletBridge.jewels,
       screws: BRIDGES.palletBridge.screws,
       spark: kin.rubySpark,
-      slender: true
+      cornerR: 5
     });
     this.drawBridge(ctx, BRIDGES.balanceBridge.polygon, pal, {
       jewels: BRIDGES.balanceBridge.jewels,
       screws: BRIDGES.balanceBridge.screws,
-      fleurisanne: true,
-      swanNeck: CALIBER_PIVOTS.balance,
-      spark: isNight ? 0.14 : 0
+      shockSpring: CALIBER_PIVOTS.balance,
+      cornerR: 6
     });
 
-    // L5.5: Upper Black-Polish Winding Steel (Ratchet, Crown, Cliquet, Stem, Breguet Pinion, Clutch)
+    // L5.5: Upper Black-Polish Keyless Works Steel (Stem, Breguet Pinion, Clutch, Skeletonized Ratchet 48, Crown 32, Click)
     this.drawKeylessWorks(ctx, kin, pal);
 
     ctx.restore();
 
-    // L6: Anti-Reflective Sapphire Crystal & Pointer-Driven Loupe Specular Sweep
+    // L6: Anti-Reflective Sapphire Crystal & Pointer-Driven Loupe Sheen
     const sx = w * (0.15 + this.ptrX * 0.7);
     const sy = h * (0.05 + this.ptrY * 0.45);
     const glass = ctx.createLinearGradient(sx - w * 0.45, sy - h * 0.4, sx + w * 0.45, sy + h * 0.9);
-    glass.addColorStop(0, isNight ? 'rgba(220, 232, 255, 0.08)' : 'rgba(255, 252, 244, 0.13)');
-    glass.addColorStop(0.28, 'rgba(255, 252, 244, 0.02)');
+    glass.addColorStop(0, isNight ? 'rgba(220, 232, 255, 0.08)' : 'rgba(255, 252, 244, 0.12)');
+    glass.addColorStop(0.28, 'rgba(255, 252, 244, 0.015)');
     glass.addColorStop(0.5, 'transparent');
-    glass.addColorStop(0.62, isNight ? 'rgba(228, 190, 122, 0.045)' : 'rgba(195, 220, 250, 0.065)');
+    glass.addColorStop(0.62, isNight ? 'rgba(228, 190, 122, 0.045)' : 'rgba(186, 214, 248, 0.06)');
     glass.addColorStop(1, 'rgba(0, 0, 0, 0.22)');
     ctx.fillStyle = glass;
     ctx.fillRect(0, 0, w, h);
 
-    // Inner recessed sapphire bevel vignette
-    ctx.strokeStyle = isNight ? 'rgba(228, 186, 118, 0.22)' : 'rgba(255, 250, 232, 0.3)';
+    // Crisp inner beveled sapphire frame
+    ctx.strokeStyle = isNight ? 'rgba(228, 186, 118, 0.24)' : 'rgba(255, 252, 240, 0.34)';
     ctx.lineWidth = 1.5;
     ctx.strokeRect(0.75, 0.75, w - 1.5, h - 1.5);
+  }
+
+  public draw(nowMs: number): void {
+    this.dark = this.targetDark;
+    if (this.winding.settingClutchPulse > 0.01) {
+      this.winding.settingClutchPulse *= 0.9;
+    } else {
+      this.winding.settingClutchPulse = 0;
+    }
+
+    if (!this.reducedMotion) {
+      const dtMs = this.lastFrameMs === null ? 0 : Math.min(100, Math.max(0, nowMs - this.lastFrameMs));
+      this.simTimeMs = advanceSimTime(this.simTimeMs, dtMs, this.cadence);
+      this.lastFrameMs = nowMs;
+    }
+
+    this.renderFrame();
   }
 }

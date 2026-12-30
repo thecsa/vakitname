@@ -12,7 +12,7 @@ import os
 import sys
 from collections import Counter
 
-BASE = "/home/thecsa/Projeler/vakitname"
+BASE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 ALL_MINUTES = [f"{h:02d}:{m:02d}" for h in range(24) for m in range(60)]
 
 

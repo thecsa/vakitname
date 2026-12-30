@@ -2,7 +2,7 @@
 
 **Date:** 2026-12-30  
 **Status:** Draft (awaiting builder check & user approval)  
-**Target Repository:** `/home/thecsa/Projeler/vakitname` (baseline v4.0.0, commit `7b22b6c`)  
+**Target Repository:** `.` (baseline v4.0.0, commit `7b22b6c`)  
 **Visual & Mechanical References:** Rolex Yacht-Master II Cal. 4161 exploded movement parts reference (uploaded by user) & `Mechanical Watch Animation` (`https://www.youtube.com/watch?v=JAuRonHZiR8`, 5-element mechanical watch chain: energy, wheels, escapement, controller, time indicator)
 
 ---

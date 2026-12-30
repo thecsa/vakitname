@@ -13,7 +13,7 @@ import os
 import re
 from collections import defaultdict
 
-BASE = "/home/thecsa/Projeler/vakitname"
+BASE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 WS_PATH = os.path.join(BASE, "raw_data", "tr_wikisource_quotes.json")
 CHUNKS_DIR = os.path.join(BASE, "raw_data", "tr_chunks")
 OUT = os.path.join(BASE, "public", "data", "quotes-tr.json")

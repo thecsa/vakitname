@@ -11,7 +11,7 @@
 **Spec:** `docs/superpowers/specs/2026-12-30-vakitname-v5-swiss-caliber-design.md` (commit `4ae3edf`)
 
 ## Global Constraints
-- Target repo: `/home/thecsa/Projeler/vakitname`. Never write code inside `/home/thecsa/Belgeler/Avenox`.
+- Target repo: `.`.
 - Exact 1:1 real-time Swiss gear train (`Barrel 72 -> Center pinion 12 [6:1]`, `Center 64 -> Third pinion 8 [8:1]`, `Third 60 -> Fourth pinion 8 [7.5:1]`, `Fourth 70 -> Escape pinion 7 [10:1]`, `Escape 15 club teeth`; `2.5 Hz / 18,000 vph`, `200 ms/beat`, Escape `+12.000°/beat`).
 - Zero-crossing synchronized escapement (`balAmpDeg = 250°`, `halfLiftMs = (200/π)*asin(26/250) ≈ 6.6345 ms`, `A_LIFT` centered on `0°` crossing with `-0.5°` recoil in first 20%, opposite-sign `palletAngleRad`, `±250°` reversals strictly `D_LOCK` with `0` escape velocity, `1:1` balance-to-roller angle, ruby pallet stones strictly on `r = ESCAPE_OUTER_R = 38.0` spanning `60°`, banking pins at `±5.5°`, `0.80 px` dart clearance).
 - 5 Rolex Cal. 4161-inspired openwork bridges (`barrelBridge` with mainspring viewing aperture, `trainBridge`, `escapeCock`, `palletBridge`, vertical two-footed `balanceBridge` with `~14 px` slender waist, `r = 6.2` jewel boss, Paraflex/Incabloc shock spring, NO micrometer regulator arms), `5`-spoke skeletonized sunburst steel ratchet wheel, `8/8` pivots strictly inside bridge polygons, all vertices in `[0..720] × [0..300]`.

@@ -20,9 +20,9 @@ import sys
 sys.path.insert(0, os.path.dirname(__file__))
 import scan_tr_wikisource as base_scanner
 
-BASE = "/home/thecsa/Projeler/vakitname"
+BASE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OUT = os.path.join(BASE, "raw_data", "tr_wikisource_quotes.json")
-UA = "VakitnameScanner/1.0 (https://github.com/local/vakitname; personal@localhost) Python/3"
+UA = "VakitnameScanner/1.0 (https://github.com/thecsa/vakitname) Python/3"
 
 
 def ws_parse_text(page_title: str, retries=4) -> str:

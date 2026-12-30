@@ -138,7 +138,7 @@ Taze araştırma alt ajanı (`21e7effa-90af-41f0-935f-9cbb403c78f3`) v5.0.0 tasa
 - **Kalibre testi:** `14/14 GREEN`, `npm run build`: `0` hata (`1.05 s`).
 
 ### Sıradaki Adım
-- `task-194` tam `22/22` Chromium E2E sonucu, tüm branch için son bağımsız `v5-reviewer` denetimi, karar günlüğü commit, `main`'e birleştirme ve Avenox kasa senkronizasyonu.
+- `task-194` tam `22/22` Chromium E2E sonucu, tüm branch için son bağımsız `v5-reviewer` denetimi, karar günlüğü commit, `main`'e birleştirme.
 
 ---
 
@@ -161,5 +161,5 @@ Taze araştırma alt ajanı (`21e7effa-90af-41f0-935f-9cbb403c78f3`) v5.0.0 tasa
 ## Kayıt #10 — 2026-12-30 20:42 · Proje Adı Değişikliği: Vakitname
 
 - Cumhur'un kararıyla uygulamanın adı tamamen **Vakitname** (`vakitname`) olarak güncellendi.
-- Proje klasörü `/home/thecsa/Projeler/vakitname` konumuna taşındı; `index.html`, `public/manifest.webmanifest`, `public/sw.js` (`vakitname-v5`), `package.json` / `package-lock.json` (`vakitname`), `src/types.ts` / `src/main.ts` (`window.__vakitname`, `vakitname-settings-v1`), `scripts/*.py` ve `scripts/test_ui_layout.mjs`, `README.md`, tasarım/plan dosya adları ve içerikleri güncellendi.
+- Proje klasörü `.` konumuna taşındı; `index.html`, `public/manifest.webmanifest`, `public/sw.js` (`vakitname-v5`), `package.json` / `package-lock.json` (`vakitname`), `src/types.ts` / `src/main.ts` (`window.__vakitname`, `vakitname-settings-v1`), `scripts/*.py` ve `scripts/test_ui_layout.mjs`, `README.md`, tasarım/plan dosya adları ve içerikleri güncellendi.
 - Repo taramasında kalan `author clock` / `author-clock` / `authorClock` eşleşmesi sıfırlandı; `npm test`, `npm run build` ve `22/22` E2E testleriyle doğrulandı.

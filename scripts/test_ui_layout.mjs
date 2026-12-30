@@ -11,9 +11,10 @@
 import { spawn } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 
 const BASE_URL = process.argv[2] || 'http://127.0.0.1:4173';
-const SHOTS_DIR = '/home/thecsa/Projeler/vakitname/.taste-skill/shots_v5';
+const SHOTS_DIR = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../.taste-skill/shots_v5');
 fs.mkdirSync(SHOTS_DIR, { recursive: true });
 
 const RED = '\x1b[91m';

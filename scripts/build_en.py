@@ -16,7 +16,7 @@ import os
 import re
 from collections import defaultdict
 
-BASE = "/home/thecsa/Projeler/vakitname"
+BASE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 RAW = os.path.join(BASE, "raw_data")
 OUT = os.path.join(BASE, "public", "data", "quotes-en.json")
 

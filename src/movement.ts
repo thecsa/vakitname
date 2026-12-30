@@ -194,6 +194,7 @@ export class ExhibitionMovementCanvas {
   }
 
   public setPointer(nx: number, ny: number): void {
+    if (!Number.isFinite(nx) || !Number.isFinite(ny)) return;
     this.ptrX = Math.max(0, Math.min(1, nx));
     this.ptrY = Math.max(0, Math.min(1, ny));
   }
@@ -211,7 +212,7 @@ export class ExhibitionMovementCanvas {
     };
   }
 
-  public getBeatPhase(nowMs = performance.now()): CaliberKinematics {
+  public getBeatPhase(nowMs = this.simTimeMs): CaliberKinematics {
     return evaluateCaliberState(this.reducedMotion ? 0 : nowMs, this.winding);
   }
 
@@ -446,16 +447,17 @@ export class ExhibitionMovementCanvas {
   private drawRubyChaton(ctx: CanvasRenderingContext2D, x: number, y: number, r: number, pal: Palette, spark = 0): void {
     ctx.save();
     ctx.translate(x, y);
+    const chatonPad = Math.abs(r - 6.2) < 0.05 ? 1.2 : 2.0;
 
     // Countersunk bevel shadow on bridge
     ctx.beginPath();
-    ctx.arc(0, 0, r + 2.8, 0, Math.PI * 2);
+    ctx.arc(0, 0, r + chatonPad + 0.65, 0, Math.PI * 2);
     ctx.fillStyle = 'rgba(0, 0, 0, 0.34)';
     ctx.fill();
 
     // 18k gold chaton ring
     ctx.beginPath();
-    ctx.arc(0, 0, r + 2.0, 0, Math.PI * 2);
+    ctx.arc(0, 0, r + chatonPad, 0, Math.PI * 2);
     const cg = ctx.createLinearGradient(-r, -r, r, r);
     cg.addColorStop(0, pal.brassHi);
     cg.addColorStop(0.5, pal.goldChaton);
@@ -579,9 +581,11 @@ export class ExhibitionMovementCanvas {
       if (i === 0) ctx.moveTo(Math.cos(aRootL) * pRootR, Math.sin(aRootL) * pRootR);
       else ctx.lineTo(Math.cos(aRootL) * pRootR, Math.sin(aRootL) * pRootR);
       ctx.lineTo(Math.cos(aMidL) * pMidR, Math.sin(aMidL) * pMidR);
+      const midEndX = 0.5 * (Math.cos(aMidL) + Math.cos(aMidR)) * pMidR;
+      const midEndY = 0.5 * (Math.sin(aMidL) + Math.sin(aMidR)) * pMidR;
       ctx.quadraticCurveTo(
-        Math.cos(aTip) * (pOuterR + 0.35),
-        Math.sin(aTip) * (pOuterR + 0.35),
+        2 * Math.cos(aTip) * pOuterR - midEndX,
+        2 * Math.sin(aTip) * pOuterR - midEndY,
         Math.cos(aMidR) * pMidR,
         Math.sin(aMidR) * pMidR
       );
@@ -1030,8 +1034,8 @@ export class ExhibitionMovementCanvas {
         x: CALIBER_PIVOTS.escape.x - p.x,
         y: CALIBER_PIVOTS.escape.y - p.y
       };
-      // Tangential orientation relative to escape wheel locking circle
-      const radAng = Math.atan2(stone.y - escRest.y, stone.x - escRest.x);
+      // Inward radial orientation toward escape wheel center so impulse plane & locking corner face the CW club teeth
+      const radAng = Math.atan2(escRest.y - stone.y, escRest.x - stone.x);
       const tangAng = radAng + (isEntry ? 0.28 : -0.28);
 
       ctx.save();

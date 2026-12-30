@@ -1,0 +1,17 @@
+{
+  "name": "Author Clock",
+  "short_name": "Author Clock",
+  "description": "Günün her dakikasını gerçek kitap alıntılarıyla gösteren e-ink edebiyat saati.",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#e8e6e1",
+  "theme_color": "#1f1d1b",
+  "icons": [
+    {
+      "src": "./icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}

@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="tr">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#1e1c1a" />
+    <meta name="description" content="Author Clock — Günün her dakikasını gerçek kitap alıntılarıyla gösteren e-ink edebiyat saati." />
+    <link rel="manifest" href="./manifest.webmanifest" />
+    <link rel="icon" type="image/svg+xml" href="./icon.svg" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,700;1,6..72,400&display=swap"
+      rel="stylesheet"
+    />
+    <title>Author Clock</title>
+  </head>
+  <body>
+    <main class="stage" id="app" data-theme="light">
+      <div class="clock-assembly">
+        <div class="clock-body" role="region" aria-label="Author Clock">
+          <div class="clock-bezel">
+            <div class="eink-screen" id="eink-screen">
+              <div class="eink-grain" aria-hidden="true"></div>
+
+              <header class="screen-header">
+                <time class="clock-time" id="clock-time" aria-live="polite">--:--</time>
+              </header>
+
+              <section class="quote-area" aria-live="polite">
+                <blockquote class="quote-text" id="quote-text"></blockquote>
+              </section>
+
+              <footer class="quote-meta" id="quote-meta">
+                <div class="meta-rule" aria-hidden="true"></div>
+                <div class="meta-author" id="quote-author"></div>
+                <div class="meta-title" id="quote-title"></div>
+              </footer>
+            </div>
+
+            <div class="brand-engrave" aria-hidden="true">AUTHOR CLOCK</div>
+          </div>
+        </div>
+
+        <button
+          type="button"
+          class="brass-knob"
+          id="brass-knob"
+          aria-label="Ayarlar"
+          aria-expanded="false"
+          aria-controls="settings-drawer"
+          title="Ayarlar"
+        >
+          <span class="knob-neck" aria-hidden="true"></span>
+          <span class="knob-cap" aria-hidden="true"></span>
+        </button>
+
+        <aside
+          class="settings-drawer"
+          id="settings-drawer"
+          role="dialog"
+          aria-label="Saat ayarları"
+          hidden
+        >
+          <div class="setting-row">
+            <span class="setting-label" id="label-format">Saat</span>
+            <div class="segmented" role="group" aria-labelledby="label-format">
+              <button type="button" class="seg-btn" data-setting="format" data-value="24h" id="btn-format-24h">24s</button>
+              <button type="button" class="seg-btn" data-setting="format" data-value="12h">AM/PM</button>
+            </div>
+          </div>
+
+          <div class="setting-row">
+            <span class="setting-label" id="label-lang">Dil</span>
+            <div class="segmented" role="group" aria-labelledby="label-lang">
+              <button type="button" class="seg-btn" data-setting="lang" data-value="tr">TR</button>
+              <button type="button" class="seg-btn" data-setting="lang" data-value="en">EN</button>
+            </div>
+          </div>
+
+          <div class="setting-row">
+            <span class="setting-label" id="label-theme">Tema</span>
+            <div class="segmented" role="group" aria-labelledby="label-theme">
+              <button type="button" class="seg-btn" data-setting="theme" data-value="light" id="btn-theme-light">Açık</button>
+              <button type="button" class="seg-btn" data-setting="theme" data-value="dark" id="btn-theme-dark">Koyu</button>
+            </div>
+          </div>
+        </aside>
+      </div>
+    </main>
+
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

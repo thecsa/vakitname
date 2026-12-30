@@ -1,0 +1,572 @@
+:root {
+  --font-serif: 'Newsreader', Georgia, 'Iowan Old Style', 'Palatino Linotype', 'Book Antiqua', serif;
+  --font-ui: -apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, sans-serif;
+
+  /* Ambient tabletop / backdrop */
+  --stage-bg: radial-gradient(circle at 50% 35%, #f4f2ec 0%, #e4e1d9 68%, #d6d2c7 100%);
+
+  /* Wood enclosure */
+  --wood-base: #c79a63;
+  --wood-dark: #8e6132;
+  --wood-light: #e2be8a;
+
+  /* Matte charcoal bezel */
+  --bezel-top: #313336;
+  --bezel-mid: #232527;
+  --bezel-bot: #17181a;
+
+  /* E-Ink Paper Light */
+  --eink-bg: #e4e7e2;
+  --eink-bg-edge: #d8dcd6;
+  --eink-text: #454849;
+  --eink-strong: #151718;
+  --eink-meta: #3f4344;
+  --eink-rule: rgba(34, 38, 40, 0.2);
+  --eink-shadow: inset 0 2px 8px rgba(0, 0, 0, 0.26), inset 0 0 1px rgba(0, 0, 0, 0.35);
+
+  /* Drawer */
+  --drawer-bg: rgba(29, 31, 34, 0.94);
+  --drawer-border: rgba(212, 175, 90, 0.32);
+  --drawer-text: #ebe7df;
+  --drawer-muted: #a49f96;
+  --seg-bg: rgba(255, 255, 255, 0.08);
+  --seg-active-bg: #d4af5a;
+  --seg-active-text: #1b1812;
+}
+
+.stage[data-theme='dark'] {
+  --stage-bg: radial-gradient(circle at 50% 32%, #1d1f23 0%, #121417 65%, #0a0b0d 100%);
+
+  /* Slightly deeper warm walnut under dim light */
+  --wood-base: #9c7244;
+  --wood-dark: #5e3f1f;
+  --wood-light: #bc925e;
+
+  --bezel-top: #26282b;
+  --bezel-mid: #1a1c1e;
+  --bezel-bot: #101113;
+
+  /* Night E-Ink Ink Slate (inspired by reference #10) */
+  --eink-bg: #18212b;
+  --eink-bg-edge: #121921;
+  --eink-text: #b7c2cd;
+  --eink-strong: #f6f3ec;
+  --eink-meta: #9aa7b4;
+  --eink-rule: rgba(226, 232, 240, 0.2);
+  --eink-shadow: inset 0 2px 10px rgba(0, 0, 0, 0.55), inset 0 0 1px rgba(255, 255, 255, 0.05);
+
+  --drawer-bg: rgba(18, 22, 28, 0.96);
+  --drawer-border: rgba(212, 175, 90, 0.28);
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+html,
+body {
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: #141517;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+.stage {
+  width: 100%;
+  height: 100%;
+  display: grid;
+  place-items: center;
+  padding: clamp(16px, 4vw, 48px);
+  background: var(--stage-bg);
+  transition: background 0.45s ease;
+}
+
+.clock-assembly {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  max-width: 100%;
+  max-height: 100%;
+}
+
+/* ================================
+   PHYSICAL WOOD + MATTE BEZEL BODY
+   ================================ */
+.clock-body {
+  position: relative;
+  width: min(84vw, 720px);
+  aspect-ratio: 1.46 / 1;
+  max-height: 84vh;
+  padding: clamp(11px, 1.55vw, 18px);
+  border-radius: clamp(32px, 5vw, 56px);
+
+  /* Layered natural wood grain */
+  background:
+    repeating-linear-gradient(
+      92deg,
+      rgba(95, 58, 22, 0.14) 0px,
+      rgba(95, 58, 22, 0.14) 2px,
+      transparent 2px,
+      transparent 7px,
+      rgba(255, 234, 198, 0.12) 7px,
+      rgba(255, 234, 198, 0.12) 9px,
+      transparent 9px,
+      transparent 16px
+    ),
+    repeating-linear-gradient(
+      3deg,
+      rgba(120, 74, 30, 0.08) 0px,
+      rgba(120, 74, 30, 0.08) 4px,
+      transparent 4px,
+      transparent 13px
+    ),
+    linear-gradient(
+      145deg,
+      var(--wood-light) 0%,
+      var(--wood-base) 42%,
+      var(--wood-dark) 100%
+    );
+
+  box-shadow:
+    0 28px 60px rgba(0, 0, 0, 0.28),
+    0 8px 18px rgba(0, 0, 0, 0.18),
+    inset 0 2px 3px rgba(255, 245, 225, 0.42),
+    inset 0 -3px 5px rgba(52, 30, 10, 0.45);
+
+  user-select: none;
+  -webkit-user-select: none;
+  pointer-events: none;
+  transition: box-shadow 0.45s ease;
+}
+
+.clock-bezel {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  padding: clamp(24px, 4.4%, 44px) clamp(26px, 5.2%, 50px) clamp(32px, 5.8%, 54px);
+  border-radius: clamp(24px, 3.8vw, 42px);
+  background: linear-gradient(165deg, var(--bezel-top) 0%, var(--bezel-mid) 52%, var(--bezel-bot) 100%);
+  box-shadow:
+    inset 0 1px 1px rgba(255, 255, 255, 0.14),
+    inset 0 -2px 6px rgba(0, 0, 0, 0.65),
+    0 1px 2px rgba(0, 0, 0, 0.55);
+  display: flex;
+  flex-direction: column;
+}
+
+/* Subtle debossed "AUTHOR CLOCK" wordmark on lower bezel */
+.brand-engrave {
+  position: absolute;
+  bottom: clamp(8px, 1.8%, 16px);
+  left: 50%;
+  transform: translateX(-50%);
+  font-family: var(--font-serif);
+  font-size: clamp(9px, 1.15vw, 12px);
+  letter-spacing: 0.22em;
+  font-weight: 500;
+  color: rgba(10, 11, 12, 0.72);
+  text-shadow: 0 1px 0 rgba(255, 255, 255, 0.08);
+  white-space: nowrap;
+}
+
+/* ================================
+   E-INK DISPLAY SURFACE
+   ================================ */
+.eink-screen {
+  position: relative;
+  flex: 1;
+  width: 100%;
+  height: 100%;
+  border-radius: clamp(10px, 1.5vw, 16px);
+  padding: clamp(16px, 3.2%, 30px) clamp(20px, 4.5%, 42px) clamp(16px, 3%, 26px);
+  background: radial-gradient(ellipse at 50% 45%, var(--eink-bg) 0%, var(--eink-bg-edge) 100%);
+  box-shadow: var(--eink-shadow);
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  overflow: hidden;
+  transition: background 0.45s ease, color 0.45s ease, box-shadow 0.45s ease;
+}
+
+/* Subtle e-ink micro-paper grain */
+.eink-grain {
+  position: absolute;
+  inset: 0;
+  opacity: 0.055;
+  pointer-events: none;
+  background-image: radial-gradient(rgba(0, 0, 0, 0.5) 0.55px, transparent 0.55px);
+  background-size: 4px 4px;
+}
+
+.stage[data-theme='dark'] .eink-grain {
+  opacity: 0.04;
+  background-image: radial-gradient(rgba(255, 255, 255, 0.35) 0.55px, transparent 0.55px);
+}
+
+/* E-ink minute transition pulse */
+.eink-screen.refreshing .quote-text,
+.eink-screen.refreshing .quote-meta,
+.eink-screen.refreshing .clock-time {
+  animation: einkPulse 0.34s ease;
+}
+
+@keyframes einkPulse {
+  0% {
+    opacity: 1;
+  }
+  38% {
+    opacity: 0.14;
+    filter: contrast(1.4);
+  }
+  100% {
+    opacity: 1;
+    filter: contrast(1);
+  }
+}
+
+.screen-header {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  flex-shrink: 0;
+}
+
+.clock-time {
+  font-family: var(--font-serif);
+  font-size: clamp(14px, 2.05vw, 21px);
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  color: var(--eink-strong);
+  font-variant-numeric: tabular-nums;
+}
+
+.quote-area {
+  position: relative;
+  z-index: 1;
+  flex: 1;
+  display: flex;
+  align-items: center;
+  padding: clamp(8px, 2%, 18px) 0;
+  overflow: hidden;
+}
+
+.quote-text {
+  font-family: var(--font-serif);
+  font-weight: 400;
+  line-height: 1.38;
+  color: var(--eink-text);
+  text-align: left;
+  text-wrap: pretty;
+  hyphens: auto;
+  width: 100%;
+}
+
+.quote-text[data-tier='short'] {
+  font-size: clamp(19px, 3.15vw, 31px);
+  line-height: 1.34;
+}
+
+.quote-text[data-tier='medium'] {
+  font-size: clamp(16px, 2.5vw, 25px);
+  line-height: 1.38;
+}
+
+.quote-text[data-tier='long'] {
+  font-size: clamp(14px, 2vw, 20.5px);
+  line-height: 1.4;
+}
+
+.quote-text[data-tier='xlong'] {
+  font-size: clamp(12.5px, 1.65vw, 17px);
+  line-height: 1.42;
+}
+
+.quote-text strong {
+  font-weight: 700;
+  color: var(--eink-strong);
+}
+
+.quote-meta {
+  position: relative;
+  z-index: 1;
+  flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  text-align: right;
+  gap: 2px;
+  font-family: var(--font-serif);
+  color: var(--eink-meta);
+}
+
+.meta-rule {
+  display: none;
+  width: 34px;
+  height: 1px;
+  background: var(--eink-rule);
+  margin-bottom: 6px;
+}
+
+.meta-author {
+  font-size: clamp(13px, 1.8vw, 18.5px);
+  font-weight: 500;
+  line-height: 1.25;
+}
+
+.meta-title {
+  font-size: clamp(12.5px, 1.7vw, 17.5px);
+  font-style: italic;
+  font-weight: 400;
+  line-height: 1.25;
+  opacity: 0.92;
+}
+
+/* ================================
+   KNURLED BRASS KNOB (ONLY CONTROL)
+   ================================ */
+.brass-knob {
+  position: relative;
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  margin-left: -4px;
+  border: none;
+  background: transparent;
+  cursor: pointer;
+  padding: 12px 6px 12px 0;
+  outline: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.knob-neck {
+  width: 7px;
+  height: clamp(32px, 5vw, 44px);
+  background: linear-gradient(180deg, #6e521e 0%, #c69f48 35%, #8a6927 72%, #4a3511 100%);
+  border-radius: 0 2px 2px 0;
+}
+
+.knob-cap {
+  width: clamp(16px, 2.3vw, 22px);
+  height: clamp(54px, 8.6vw, 76px);
+  border-radius: 3px 6px 6px 3px;
+  background:
+    repeating-linear-gradient(
+      180deg,
+      rgba(74, 52, 14, 0.42) 0px,
+      rgba(74, 52, 14, 0.42) 2px,
+      rgba(255, 241, 194, 0.35) 2px,
+      rgba(255, 241, 194, 0.35) 4px
+    ),
+    linear-gradient(
+      180deg,
+      #a88234 0%,
+      #ecd185 22%,
+      #d6af54 48%,
+      #9e782c 76%,
+      #6a4d17 100%
+    );
+  box-shadow:
+    3px 5px 12px rgba(0, 0, 0, 0.34),
+    inset -2px 0 3px rgba(255, 246, 210, 0.45),
+    inset 1px 0 2px rgba(60, 40, 10, 0.5);
+  transition: transform 0.18s cubic-bezier(0.22, 1, 0.36, 1), filter 0.18s ease;
+}
+
+.brass-knob:hover .knob-cap,
+.brass-knob:focus-visible .knob-cap {
+  filter: brightness(1.09);
+  transform: translateX(1.5px);
+}
+
+.brass-knob:active .knob-cap,
+.brass-knob[aria-expanded='true'] .knob-cap {
+  transform: translateX(-1.5px);
+  filter: brightness(1.04);
+}
+
+.brass-knob:focus-visible .knob-cap {
+  box-shadow:
+    0 0 0 2px #f2d98b,
+    3px 5px 12px rgba(0, 0, 0, 0.34);
+}
+
+/* ================================
+   MINIMAL SETTINGS DRAWER
+   ================================ */
+.settings-drawer {
+  position: absolute;
+  left: calc(100% + 12px);
+  top: 50%;
+  transform: translateY(-50%);
+  z-index: 30;
+  width: 214px;
+  padding: 14px 15px;
+  border-radius: 16px;
+  background: var(--drawer-bg);
+  border: 1px solid var(--drawer-border);
+  box-shadow: 0 20px 44px rgba(0, 0, 0, 0.36);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  display: flex;
+  flex-direction: column;
+  gap: 11px;
+  font-family: var(--font-ui);
+  animation: drawerIn 0.18s ease-out;
+}
+
+.settings-drawer[hidden] {
+  display: none;
+}
+
+@keyframes drawerIn {
+  from {
+    opacity: 0;
+    transform: translate(-6px, -50%);
+  }
+  to {
+    opacity: 1;
+    transform: translate(0, -50%);
+  }
+}
+
+.setting-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.setting-label {
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--drawer-muted);
+  letter-spacing: 0.02em;
+}
+
+.segmented {
+  display: inline-grid;
+  grid-template-columns: 1fr 1fr;
+  background: var(--seg-bg);
+  border-radius: 9px;
+  padding: 2px;
+  min-width: 118px;
+}
+
+.seg-btn {
+  border: none;
+  background: transparent;
+  color: var(--drawer-text);
+  font-family: var(--font-ui);
+  font-size: 12px;
+  font-weight: 500;
+  padding: 5px 8px;
+  border-radius: 7px;
+  cursor: pointer;
+  transition: background 0.16s ease, color 0.16s ease;
+}
+
+.seg-btn:hover {
+  background: rgba(255, 255, 255, 0.08);
+}
+
+.seg-btn[aria-pressed='true'] {
+  background: var(--seg-active-bg);
+  color: var(--seg-active-text);
+  font-weight: 600;
+}
+
+/* Keep drawer inside viewport on medium screens */
+@media (max-width: 1220px) {
+  .settings-drawer {
+    left: auto;
+    right: 36px;
+    top: 50%;
+    transform: translateY(-50%);
+  }
+}
+
+/* ================================
+   PORTRAIT / NARROW MOBILE MODE
+   (Inspired by reference #6)
+   ================================ */
+@media (max-width: 680px) and (orientation: portrait), (max-width: 520px) {
+  .stage {
+    padding: 16px 26px 16px 16px;
+  }
+
+  .clock-body {
+    width: min(86vw, 390px);
+    aspect-ratio: 3 / 4.25;
+    max-height: 84vh;
+    padding: 10px;
+    border-radius: 30px;
+  }
+
+  .clock-bezel {
+    padding: 20px 20px 30px;
+    border-radius: 22px;
+  }
+
+  .eink-screen {
+    padding: 18px 20px 20px;
+  }
+
+  .screen-header {
+    justify-content: flex-end;
+  }
+
+  .clock-time {
+    font-size: 15px;
+    opacity: 0.85;
+  }
+
+  .quote-text[data-tier='short'] {
+    font-size: 23px;
+  }
+
+  .quote-text[data-tier='medium'] {
+    font-size: 19px;
+  }
+
+  .quote-text[data-tier='long'] {
+    font-size: 16px;
+  }
+
+  .quote-text[data-tier='xlong'] {
+    font-size: 14px;
+  }
+
+  .quote-meta {
+    align-items: flex-start;
+    text-align: left;
+  }
+
+  .meta-rule {
+    display: block;
+  }
+
+  .meta-author {
+    font-size: 15px;
+    order: 3;
+    opacity: 0.88;
+  }
+
+  .meta-title {
+    font-size: 15.5px;
+    order: 2;
+  }
+
+  .settings-drawer {
+    left: auto;
+    right: 24px;
+    top: 50%;
+    width: 212px;
+  }
+}

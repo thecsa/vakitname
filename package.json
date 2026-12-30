@@ -1,6 +1,6 @@
 {
   "name": "author-clock",
-  "version": "3.0.0",
+  "version": "4.0.0",
   "private": true,
   "type": "module",
   "description": "Tactile wooden & brass e-ink literary clock displaying verified book quotes for every minute of the day in Turkish and English.",
@@ -10,8 +10,9 @@
     "preview": "vite preview",
     "verify:data": "python3 scripts/verify_quotes.py",
     "test:data": "python3 scripts/test_data_quality.py",
+    "test:caliber": "node scripts/test_caliber_kinematics.mjs",
     "test:ui": "node scripts/test_ui_layout.mjs",
-    "test": "python3 scripts/test_data_quality.py && python3 scripts/verify_quotes.py && tsc --noEmit"
+    "test": "node scripts/test_caliber_kinematics.mjs && python3 scripts/test_data_quality.py && python3 scripts/verify_quotes.py && tsc --noEmit"
   },
   "devDependencies": {
     "@types/three": "^0.188.0",

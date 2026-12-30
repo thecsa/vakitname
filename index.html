@@ -56,41 +56,47 @@
               <div class="paper-grain" aria-hidden="true"></div>
               <div class="paper-sheen" aria-hidden="true"></div>
 
-              <!-- Quiet archival mono timestamp (NO blinking colon) -->
-              <header class="front-header">
-                <time class="front-time" id="clock-time" aria-live="polite">--:--</time>
-              </header>
+              <!-- Centered optical reading column: header, quote & colophon share ONE exact left axis -->
+              <div class="folio-column" id="folio-column" data-tier="medium">
+                <!-- Quiet archival mono timestamp (NO blinking colon) -->
+                <header class="front-header">
+                  <time class="front-time" id="clock-time" aria-live="polite">--:--</time>
+                </header>
 
-              <!-- Editorial Quote Stage with zero-blur Vandercook brass roller transition -->
-              <section class="front-quote-zone" aria-live="polite">
-                <div class="quote-layer quote-layer-old" id="quote-layer-old" aria-hidden="true">
-                  <blockquote class="quote-text" id="quote-text-old"></blockquote>
-                </div>
+                <!-- Editorial Quote Stage with zero-blur Vandercook brass roller transition -->
+                <section class="front-quote-zone" aria-live="polite">
+                  <div class="quote-layer quote-layer-old" id="quote-layer-old" aria-hidden="true">
+                    <blockquote class="quote-text" id="quote-text-old"></blockquote>
+                  </div>
 
-                <div class="quote-layer quote-layer-current" id="quote-layer-current">
-                  <blockquote class="quote-text" id="quote-text"></blockquote>
-                </div>
+                  <div class="quote-layer quote-layer-current" id="quote-layer-current">
+                    <blockquote class="quote-text" id="quote-text"></blockquote>
+                  </div>
 
-                <!-- Satin-brass Vandercook proof roller sweeping top-to-bottom on minute change -->
-                <div class="proof-roller" id="proof-roller" aria-hidden="true">
-                  <div class="roller-shadow-top"></div>
-                  <div class="roller-bar"></div>
-                  <div class="roller-shadow-bot"></div>
-                </div>
-              </section>
+                  <!-- Satin-brass Vandercook proof roller sweeping top-to-bottom on minute change -->
+                  <div class="proof-roller" id="proof-roller" aria-hidden="true">
+                    <div class="roller-shadow-top"></div>
+                    <div class="roller-bar"></div>
+                    <div class="roller-shadow-bot"></div>
+                  </div>
+                </section>
 
-              <!-- Colophon: ONLY hairline + Book Title & Author -->
-              <footer class="front-colophon" id="quote-meta">
-                <span class="colophon-rule" aria-hidden="true"></span>
-                <div class="colophon-lines">
-                  <cite class="colophon-title" id="quote-title"></cite>
-                  <span class="colophon-author" id="quote-author"></span>
-                </div>
-              </footer>
+                <!-- Colophon: ONLY hairline + Book Title & Author -->
+                <footer class="front-colophon" id="quote-meta">
+                  <span class="colophon-rule" aria-hidden="true"></span>
+                  <div class="colophon-lines">
+                    <cite class="colophon-title" id="quote-title"></cite>
+                    <span class="colophon-author" id="quote-author"></span>
+                  </div>
+                </footer>
+              </div>
 
-              <!-- Subtle 60-tick capillary seconds track embedded in lower bevel lip -->
+              <!-- Subtle 60-tick capillary seconds track with quarter ticks (0/15/30/45) -->
               <div class="seconds-track" aria-hidden="true">
                 <div class="seconds-ticks"></div>
+                <div class="seconds-quarters">
+                  <span></span><span></span><span></span><span></span>
+                </div>
                 <span class="seconds-pip" id="seconds-pip"></span>
               </div>
             </article>
@@ -105,16 +111,16 @@
               aria-label="Saat ayarları"
               aria-hidden="true"
             >
-              <!-- Upper Exhibition Sapphire Window (Live High-DPI Cal. 1440 Movement!) -->
+              <!-- Upper Exhibition Sapphire Window (Live High-DPI 2.40:1 Cal. 1440 Movement!) -->
               <div class="exhibition-window">
                 <canvas class="movement-canvas" id="movement-canvas" aria-hidden="true"></canvas>
+              </div>
 
-                <!-- Micro-engraved horology signature (ONLY visible on backplate!) -->
+              <!-- Zero-blur Instrument Divider Rail (Kartuş Kuşağı) -->
+              <div class="instrument-rail">
                 <div class="engraved-caliber" aria-hidden="true">
                   <span>VAKİTNAME · CAL. 1440</span>
                 </div>
-
-                <!-- Live dark enamel time aperture reacting instantly to 24h / AM·PM toggle -->
                 <div class="enamel-time-aperture">
                   <span class="enamel-screw" aria-hidden="true"></span>
                   <time class="back-live-time" id="back-live-time">--:--</time>
@@ -147,7 +153,7 @@
 
                 <!-- Control 2: Revolving Brass Drum — TR / EN -->
                 <div class="mech-control" style="--stagger: 1">
-                  <span class="mech-label" id="label-lang">Alıntı dili</span>
+                  <span class="mech-label" id="label-lang">Dil</span>
                   <button
                     type="button"
                     class="mech-switch switch-drum"
@@ -182,7 +188,7 @@
                         <span class="astro-moon"></span>
                       </span>
                       <span class="astro-text">
-                        <span class="astro-opt opt-day" id="opt-theme-day">Sabah</span>
+                        <span class="astro-opt opt-day" id="opt-theme-day">Gündüz</span>
                         <span class="astro-opt opt-night" id="opt-theme-night">Gece</span>
                       </span>
                     </span>

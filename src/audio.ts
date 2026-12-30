@@ -106,6 +106,11 @@ class HorologyAudio {
     this.playFilteredClick(3400, 5.0, 0.022, 0.055, 0.042);
     this.playMetallicPing(1180, 620, 0.052, 0.028, 0.038);
   }
+
+  public playRatchetClick(): void {
+    this.playFilteredClick(4150, 5.2, 0.018, 0.068);
+    this.playMetallicPing(2280, 1420, 0.026, 0.024, 0.002);
+  }
 }
 
 export const horologyAudio = new HorologyAudio();

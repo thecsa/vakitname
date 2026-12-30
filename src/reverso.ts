@@ -11,17 +11,17 @@ function easeInOutQuart(t: number): number {
 }
 
 /**
- * Heavy horology spring-damped curve: smooth launch with a crisp, subtle 0.65° overshoot.
+ * Heavy horology spring-damped curve: smooth launch with a whisper-crisp ~0.35° overshoot.
  */
 function easeReversoOpen(t: number): number {
   if (t >= 1) return 1;
-  const c1 = 1.15;
+  const c1 = 0.28;
   const c3 = c1 + 1;
   return 1 + c3 * Math.pow(t - 1, 3) + c1 * Math.pow(t - 1, 2);
 }
 
 /**
- * Asymmetric counterweight close curve: quicker drop, air-cushion deceleration on landing.
+ * Asymmetric counterweight close curve: confident drop, air-cushion deceleration on landing.
  */
 function easeReversoClose(t: number): number {
   if (t >= 1) return 1;
@@ -32,6 +32,8 @@ export interface ReversoCallbacks {
   onPhaseChange: (phase: ReversoPhase) => void;
   onSettledFront: () => void;
   onSettledBack: () => void;
+  onCrownWind?: (deltaRad: number) => void;
+  onPointer?: (nx: number, ny: number) => void;
 }
 
 export class ReversoController {
@@ -39,27 +41,27 @@ export class ReversoController {
   private angleDeg = 0;
   private liftPx = 0;
   private crownPull = 0;
-  private tiltXDeg = 0;
-  private tiltYDeg = 0;
-  private targetTiltXDeg = 0;
-  private targetTiltYDeg = 0;
-  private lastPointerMoveMs = 0;
+  private cardW = 1066;
 
   private animStartMs = 0;
-  private animDurationMs = 980;
+  private animDurationMs = 1120;
   private animFromDeg = 0;
   private reducedMotion = false;
 
-  // Scrub / drag state on brass crown
+  // Two-stage brass crown interaction state (micro-drag 4–20px winds, >20px scrubs flip, click toggles)
   private dragging = false;
-  private dragMoved = false;
-  private dragStartCoord = 0;
+  private mode: 'idle' | 'wind' | 'scrub' = 'idle';
+  private dragStartX = 0;
+  private dragStartY = 0;
+  private lastWindCoord = 0;
+  private windTickAccum = 0;
   private dragBaseDeg = 0;
+  private suppressNextClick = false;
+
   private lastFrameMs = performance.now();
   private rafId: number | null = null;
   private running = true;
 
-  // Keyframe choreography flags
   private lockSoundFired = false;
   private switchesBloomed = false;
 
@@ -102,12 +104,10 @@ export class ReversoController {
       this.settleFront(true);
       return;
     }
-    this.angleDeg = -11;
-    this.tiltXDeg = 4.2;
-    this.tiltYDeg = 0;
+    this.angleDeg = -8.5;
     this.animStartMs = performance.now();
     this.animDurationMs = 920;
-    this.animFromDeg = -11;
+    this.animFromDeg = -8.5;
     this.phase = 'closing';
     this.callbacks.onPhaseChange(this.phase);
     this.lockSoundFired = true; // Intro stays silent!
@@ -129,7 +129,7 @@ export class ReversoController {
 
     this.animFromDeg = this.angleDeg;
     this.animStartMs = performance.now();
-    this.animDurationMs = 980;
+    this.animDurationMs = 1120;
     this.lockSoundFired = false;
     this.switchesBloomed = false;
     this.phase = 'opening';
@@ -151,7 +151,7 @@ export class ReversoController {
     this.backEl.classList.remove('switches-bloom');
     this.animFromDeg = this.angleDeg;
     this.animStartMs = performance.now();
-    this.animDurationMs = 820;
+    this.animDurationMs = 920;
     this.lockSoundFired = false;
     this.phase = 'closing';
     this.crownEl.setAttribute('aria-expanded', 'false');
@@ -169,13 +169,13 @@ export class ReversoController {
 
   public syncDimensions(): void {
     const rect = this.cardEl.getBoundingClientRect();
+    this.cardW = Math.max(240, rect.width || 1066);
     const isPortrait = window.matchMedia('(max-width: 680px) and (orientation: portrait), (max-width: 520px)').matches;
+    const perspPx = Math.max(1150, this.cardW * 2.15);
     if (this.scene) {
-      this.scene.syncLayout(window.innerWidth, window.innerHeight, rect.width, rect.height, isPortrait);
-      this.stageEl.style.setProperty('--persp', `${Math.round(this.scene.getPerspectivePx())}px`);
-    } else {
-      this.stageEl.style.setProperty('--persp', isPortrait ? '1050px' : '1500px');
+      this.scene.syncLayout(window.innerWidth, window.innerHeight, this.cardW, rect.height || 720, isPortrait, perspPx);
     }
+    this.stageEl.style.setProperty('--persp', `${Math.round(perspPx)}px`);
   }
 
   private settleFront(fromIntro: boolean): void {
@@ -183,12 +183,8 @@ export class ReversoController {
     this.angleDeg = 0;
     this.liftPx = 0;
     this.crownPull = 0;
-    this.tiltXDeg = 0;
-    this.tiltYDeg = 0;
-    this.targetTiltXDeg = 0;
-    this.targetTiltYDeg = 0;
 
-    // Remove transform/will-change so DOM text sits at native Retina subpixel sharpness!
+    // Decoupled light & geometry: settled face stays strictly transform: none for razor-sharp subpixel text!
     this.cardEl.style.transform = 'none';
     this.cardEl.style.willChange = 'auto';
     this.frontEl.style.visibility = 'visible';
@@ -217,8 +213,6 @@ export class ReversoController {
     this.angleDeg = 180;
     this.liftPx = 0;
     this.crownPull = 1;
-    this.tiltXDeg = 0;
-    this.tiltYDeg = 0;
 
     this.cardEl.style.transform = 'none';
     this.cardEl.style.willChange = 'auto';
@@ -243,14 +237,18 @@ export class ReversoController {
   }
 
   private bindInteractions(): void {
-    // Support both instant click AND drag-to-scrub on the brass crown
+    // Two-stage brass crown: micro-drag (4–20px) winds keyless works, >20px scrubs Reverso flip, click toggles
     this.crownEl.addEventListener('pointerdown', (e) => {
       if (e.button !== 0 && e.pointerType === 'mouse') return;
       e.stopPropagation();
       this.dragging = true;
-      this.dragMoved = false;
+      this.mode = 'idle';
+      this.suppressNextClick = false;
+      this.dragStartX = e.clientX;
+      this.dragStartY = e.clientY;
       const isPortrait = window.matchMedia('(max-width: 680px) and (orientation: portrait), (max-width: 520px)').matches;
-      this.dragStartCoord = isPortrait ? e.clientY : e.clientX;
+      this.lastWindCoord = isPortrait ? e.clientX : e.clientY;
+      this.windTickAccum = 0;
       this.dragBaseDeg = this.angleDeg;
       try {
         this.crownEl.setPointerCapture(e.pointerId);
@@ -262,17 +260,45 @@ export class ReversoController {
     this.crownEl.addEventListener('pointermove', (e) => {
       if (!this.dragging) return;
       const isPortrait = window.matchMedia('(max-width: 680px) and (orientation: portrait), (max-width: 520px)').matches;
-      const delta = (isPortrait ? e.clientY : e.clientX) - this.dragStartCoord;
-      if (Math.abs(delta) > 10) {
-        this.dragMoved = true;
+      const pullAxisDelta = isPortrait ? e.clientY - this.dragStartY : e.clientX - this.dragStartX;
+      const windAxisDelta = isPortrait ? e.clientX - this.lastWindCoord : e.clientY - this.lastWindCoord;
+      const totalDist = Math.hypot(e.clientX - this.dragStartX, e.clientY - this.dragStartY);
+
+      if (this.mode === 'idle' && totalDist >= 4) {
+        if (Math.abs(pullAxisDelta) > 20 || (Math.abs(pullAxisDelta) > Math.abs(windAxisDelta) * 1.4 && Math.abs(pullAxisDelta) > 10)) {
+          this.mode = 'scrub';
+        } else {
+          this.mode = 'wind';
+        }
+      }
+
+      if (this.mode === 'wind') {
+        if (Math.abs(pullAxisDelta) > 22) {
+          this.mode = 'scrub';
+        } else if (Math.abs(windAxisDelta) > 0.5) {
+          this.suppressNextClick = true;
+          const deltaRad = windAxisDelta * 0.065;
+          this.lastWindCoord = isPortrait ? e.clientX : e.clientY;
+          this.callbacks.onCrownWind?.(deltaRad);
+          this.windTickAccum += Math.abs(deltaRad);
+          if (this.windTickAccum >= (7.5 * Math.PI) / 180) {
+            this.windTickAccum = 0;
+            horologyAudio.playRatchetClick();
+          }
+          return;
+        }
+      }
+
+      if (this.mode === 'scrub') {
+        this.suppressNextClick = true;
         if (this.phase !== 'scrubbing') {
           this.phase = 'scrubbing';
           this.callbacks.onPhaseChange('scrubbing');
         }
         const dragRange = 180;
         const raw = isPortrait
-          ? this.dragBaseDeg + (delta / -dragRange) * 180
-          : this.dragBaseDeg + (delta / dragRange) * 180;
+          ? this.dragBaseDeg + (pullAxisDelta / -dragRange) * 180
+          : this.dragBaseDeg + (pullAxisDelta / dragRange) * 180;
         this.angleDeg = Math.max(0, Math.min(180, raw));
         this.crownPull = Math.max(0, Math.min(1, this.angleDeg / 45));
         this.liftPx = Math.sin((this.angleDeg / 180) * Math.PI) * 32;
@@ -281,12 +307,15 @@ export class ReversoController {
 
     const endDrag = () => {
       if (!this.dragging) return;
+      const endedMode = this.mode;
       this.dragging = false;
-      if (this.dragMoved) {
+      this.mode = 'idle';
+
+      if (endedMode === 'scrub') {
         if (this.angleDeg >= 63) {
           this.animFromDeg = this.angleDeg;
           this.animStartMs = performance.now();
-          this.animDurationMs = 560;
+          this.animDurationMs = 640;
           this.lockSoundFired = false;
           this.switchesBloomed = false;
           this.phase = 'opening';
@@ -294,7 +323,7 @@ export class ReversoController {
         } else {
           this.animFromDeg = this.angleDeg;
           this.animStartMs = performance.now();
-          this.animDurationMs = 460;
+          this.animDurationMs = 520;
           this.lockSoundFired = false;
           this.phase = 'closing';
           this.callbacks.onPhaseChange('closing');
@@ -307,32 +336,29 @@ export class ReversoController {
 
     this.crownEl.addEventListener('click', (e) => {
       e.stopPropagation();
-      if (this.dragMoved) {
-        this.dragMoved = false;
+      if (this.suppressNextClick) {
+        this.suppressNextClick = false;
         return;
       }
       this.toggle();
     });
 
-    // Subtle damped micro-tilt on fine-pointer desktops
+    // Pointer sweeps light & reflections ONLY (zero card geometry tilt -> crisp Retina text always!)
     const canHover = window.matchMedia && window.matchMedia('(hover: hover) and (pointer: fine)').matches;
-    if (canHover && !this.reducedMotion) {
+    if (canHover) {
       window.addEventListener(
         'pointermove',
         (ev) => {
-          const nx = (ev.clientX / window.innerWidth) * 2 - 1;
-          const ny = (ev.clientY / window.innerHeight) * 2 - 1;
-          this.targetTiltYDeg = nx * 2.2;
-          this.targetTiltXDeg = -ny * 1.6;
-          this.lastPointerMoveMs = performance.now();
-          this.stageEl.style.setProperty('--ptr-x', `${(50 + nx * 36).toFixed(1)}%`);
-          this.stageEl.style.setProperty('--ptr-y', `${(40 + ny * 32).toFixed(1)}%`);
+          const nx = Math.max(0, Math.min(1, ev.clientX / window.innerWidth));
+          const ny = Math.max(0, Math.min(1, ev.clientY / window.innerHeight));
+          this.stageEl.style.setProperty('--ptr-x', `${(nx * 100).toFixed(1)}%`);
+          this.stageEl.style.setProperty('--ptr-y', `${(ny * 100).toFixed(1)}%`);
+          this.callbacks.onPointer?.(nx, ny);
         },
         { passive: true }
       );
     }
 
-    // Pause WebGL/rAF loop when tab is hidden to save battery
     document.addEventListener('visibilitychange', () => {
       if (document.hidden) {
         this.running = false;
@@ -367,10 +393,8 @@ export class ReversoController {
       const elapsed = nowMs - this.animStartMs;
       const p = Math.min(1, elapsed / this.animDurationMs);
 
-      // Phase 1: Crown pull (0..180ms)
-      this.crownPull = easeOutCubic(Math.min(1, elapsed / 175));
-      // Phase 2: Lift forward (+Z) peaking midway through the 180° flip
-      const flipP = Math.max(0, Math.min(1, (elapsed - 160) / (this.animDurationMs - 160)));
+      this.crownPull = easeOutCubic(Math.min(1, elapsed / 185));
+      const flipP = Math.max(0, Math.min(1, (elapsed - 165) / (this.animDurationMs - 165)));
       const easedFlip = easeReversoOpen(flipP);
       this.angleDeg = this.animFromDeg + (180 - this.animFromDeg) * easedFlip;
       this.liftPx = Math.sin(Math.min(1, flipP) * Math.PI) * 34;
@@ -394,7 +418,6 @@ export class ReversoController {
       this.angleDeg = this.animFromDeg * (1 - eased);
       this.liftPx = Math.sin(Math.min(1, p) * Math.PI) * 26;
       this.crownPull = Math.max(0, 1 - easeInOutQuart(p));
-      this.tiltXDeg = this.tiltXDeg * (1 - eased);
 
       if (!this.lockSoundFired && p >= 0.88) {
         this.lockSoundFired = true;
@@ -404,36 +427,18 @@ export class ReversoController {
         const fromIntro = Math.abs(this.animFromDeg) < 20;
         this.settleFront(fromIntro);
       }
-    } else if (this.phase === 'front' && !this.reducedMotion) {
-      // Gentle damped micro-tilt that rests back to 0° -> native transform: none after 400ms idle
-      const idle = nowMs - this.lastPointerMoveMs > 420;
-      const tx = idle ? 0 : this.targetTiltXDeg;
-      const ty = idle ? 0 : this.targetTiltYDeg;
-      const damp = 1 - Math.exp(-dtSec * 6.5);
-      this.tiltXDeg += (tx - this.tiltXDeg) * damp;
-      this.tiltYDeg += (ty - this.tiltYDeg) * damp;
-      if (idle && Math.abs(this.tiltXDeg) < 0.03 && Math.abs(this.tiltYDeg) < 0.03) {
-        this.tiltXDeg = 0;
-        this.tiltYDeg = 0;
-      }
     }
 
-    // Apply synchronized DOM transform ONLY when in motion or tilted
-    const inMotion =
-      this.phase === 'opening' ||
-      this.phase === 'closing' ||
-      this.phase === 'scrubbing' ||
-      Math.abs(this.tiltXDeg) > 0.02 ||
-      Math.abs(this.tiltYDeg) > 0.02;
-
+    // Apply DOM 3D transform ONLY during active flip/scrub; settled faces stay transform: none!
+    const inMotion = this.phase === 'opening' || this.phase === 'closing' || this.phase === 'scrubbing';
     if (inMotion) {
       this.cardEl.style.willChange = 'transform';
       const showBack = this.angleDeg >= 89.5;
-      // Rotate cleanly while swapping face visibility at 89.5° behind the 14mm brass edge!
       const domAngleY = showBack ? this.angleDeg - 180 : this.angleDeg;
       const isPortrait = window.matchMedia('(max-width: 680px) and (orientation: portrait), (max-width: 520px)').matches;
-      const zPush = this.liftPx - Math.abs(Math.sin((this.angleDeg * Math.PI) / 180)) * (isPortrait ? 85 : 55);
-      this.cardEl.style.transform = `translate3d(0, 0, ${zPush.toFixed(1)}px) rotateX(${this.tiltXDeg.toFixed(2)}deg) rotateY(${(domAngleY + this.tiltYDeg).toFixed(2)}deg)`;
+      const rad = (this.angleDeg * Math.PI) / 180;
+      const zPush = this.liftPx - Math.sin(rad) * this.cardW * (isPortrait ? 0.25 : 0.24);
+      this.cardEl.style.transform = `translate3d(0, 0, ${zPush.toFixed(1)}px) rotateY(${domAngleY.toFixed(2)}deg)`;
 
       this.frontEl.style.visibility = showBack ? 'hidden' : 'visible';
       this.frontEl.style.opacity = showBack ? '0' : '1';
@@ -448,17 +453,15 @@ export class ReversoController {
       this.cardEl.style.willChange = 'auto';
     }
 
-    // Update dynamic crown pull and cast shadow softness
     this.crownEl.style.setProperty('--crown-pull', this.crownPull.toFixed(3));
-    const shadowScale = 1 + this.liftPx * 0.0055;
+    const shadowScale = 1 + this.liftPx * 0.0052;
     this.stageEl.style.setProperty('--shadow-scale', shadowScale.toFixed(3));
     this.stageEl.style.setProperty('--edge-flash', Math.abs(Math.sin((this.angleDeg * Math.PI) / 180)).toFixed(3));
 
-    // Synchronize procedural Three.js scene
     if (this.scene && this.scene.isWebGLReady()) {
       this.scene.setFlipAngle((this.angleDeg * Math.PI) / 180);
       this.scene.setLift(this.liftPx);
-      this.scene.setTilt((this.tiltXDeg * Math.PI) / 180, (this.tiltYDeg * Math.PI) / 180);
+      this.scene.setTilt(0, 0);
       this.scene.setCrownPull(this.crownPull);
       this.scene.render(nowMs, dtSec);
     }

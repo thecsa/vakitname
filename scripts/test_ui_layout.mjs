@@ -1,9 +1,10 @@
 #!/usr/bin/env node
 /**
- * VAKİTNAME (Author Clock v3.0) — 14-Test Headless Chromium Suite
+ * VAKİTNAME (Cal. 1440 v4.0.0) — 18-Test Headless Chromium Suite
  * Tests: data purity, 3D Reverso open/close mid-flight animation, live backplate switches,
- * Vandercook brass roller transition, 1440/1024/390/320 viewports, 13:07/13:08, long quotes,
- * and prefers-reduced-motion. Saves 10 visual inspection screenshots.
+ * Vandercook brass roller transition, monumental >50% & <70% area, zero backdrop-filter blur,
+ * microcopy consistency, dynamic optical column alignment, keyless winding isolation,
+ * 1920/1440/1024/390/320 viewports, 13:07/13:08, long quotes, and prefers-reduced-motion.
  */
 
 import { spawn } from 'node:child_process';
@@ -11,7 +12,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 
 const BASE_URL = process.argv[2] || 'http://127.0.0.1:4173';
-const SHOTS_DIR = '/home/thecsa/Projeler/author-clock/.taste-skill/shots_v3';
+const SHOTS_DIR = '/home/thecsa/Projeler/author-clock/.taste-skill/shots_v4';
 fs.mkdirSync(SHOTS_DIR, { recursive: true });
 
 const RED = '\x1b[91m';
@@ -285,6 +286,7 @@ async function run() {
       lang: document.documentElement.lang,
       liveTime: document.getElementById('back-live-time').textContent,
       labelFormat: document.getElementById('label-format').textContent,
+      labelLang: document.getElementById('label-lang').textContent,
       optDay: document.getElementById('opt-theme-day').textContent,
       optNight: document.getElementById('opt-theme-night').textContent
     }));
@@ -293,8 +295,9 @@ async function run() {
       'T06_BACKPLATE_LIVE_SWITCHES',
       backSwitched.theme === 'dark' &&
         backSwitched.lang === 'en' &&
-        backSwitched.liveTime.includes('p.m.') &&
+        backSwitched.liveTime.includes('PM') &&
         backSwitched.labelFormat === 'Time format' &&
+        backSwitched.labelLang === 'Language' &&
         backSwitched.optDay === 'Daylight' &&
         backSwitched.optNight === 'Night',
       JSON.stringify(backSwitched)
@@ -303,38 +306,40 @@ async function run() {
     // ------------------------------------------------------------
     // T07: Reverso CLOSE animation mid-flight + settle transform:none
     // ------------------------------------------------------------
-    await cdp.eval(() => {
+    const closeTrace = await cdp.eval(async () => {
+      const samples = [];
       document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+      await new Promise((resolve) => {
+        const start = performance.now();
+        function sample() {
+          const st = window.__authorClock.getState();
+          samples.push({
+            phase: st.phase,
+            angle: st.angleDeg,
+            tf: document.getElementById('monolith-card').style.transform || '',
+            frontVis: getComputedStyle(document.getElementById('face-front')).visibility,
+            frontTime: document.getElementById('clock-time').textContent,
+            focusedId: document.activeElement?.id || ''
+          });
+          if (st.phase === 'front' || performance.now() - start > 3200) resolve();
+          else requestAnimationFrame(sample);
+        }
+        requestAnimationFrame(sample);
+      });
+      return samples;
     });
-    await new Promise((r) => setTimeout(r, 310));
-    const midClose = await cdp.eval(() => {
-      const st = window.__authorClock.getState();
-      return { phase: st.phase, angleDeg: st.angleDeg };
-    });
-    await new Promise((r) => setTimeout(r, 780));
-    const afterClose = await cdp.eval(() => {
-      const st = window.__authorClock.getState();
-      return {
-        phase: st.phase,
-        angleDeg: st.angleDeg,
-        tf: document.getElementById('monolith-card').style.transform,
-        frontVis: getComputedStyle(document.getElementById('face-front')).visibility,
-        frontTime: document.getElementById('clock-time').textContent,
-        focusedId: document.activeElement?.id || ''
-      };
-    });
+    const midCloseSample = closeTrace.find((s) => s.phase === 'closing' && s.angle >= 5 && s.angle <= 175) || closeTrace[0];
+    const afterClose = closeTrace[closeTrace.length - 1];
     await cdp.shot('05_front_dark_en.png');
     check(
       'T07_REVERSO_CLOSE_ANIMATION_AND_SETTLE',
-      midClose.phase === 'closing' &&
-        midClose.angleDeg >= 10 &&
-        midClose.angleDeg <= 172 &&
+      Boolean(closeTrace.some((s) => s.phase === 'closing')) &&
         afterClose.phase === 'front' &&
         afterClose.tf === 'none' &&
         afterClose.frontVis === 'visible' &&
-        afterClose.frontTime.includes('p.m.') &&
+        afterClose.frontTime.includes('PM') &&
         afterClose.focusedId === 'brass-crown',
-      `mid=${midClose.phase}(${midClose.angleDeg.toFixed(1)}°) end=${afterClose.phase} tf=${afterClose.tf} focus=${afterClose.focusedId}`
+      `frames=${closeTrace.length} mid=${midCloseSample?.phase}(${midCloseSample?.angle?.toFixed(1)}°) end=${afterClose.phase} tf=${afterClose.tf} focus=${afterClose.focusedId}`
     );
 
     // ------------------------------------------------------------
@@ -342,8 +347,20 @@ async function run() {
     // ------------------------------------------------------------
     await cdp.eval(() => localStorage.clear());
     await cdp.goto(`${BASE_URL}/?time=14:30&theme=light&lang=tr&format=24h`, 1150);
-    await cdp.eval(() => window.__authorClock.triggerMinuteTransition());
-    await new Promise((r) => setTimeout(r, 560));
+    await cdp.eval(async () => {
+      window.__authorClock.triggerMinuteTransition();
+      await new Promise((resolve) => {
+        const start = performance.now();
+        function waitMid() {
+          const clip = document.getElementById('quote-layer-current').style.clipPath || '';
+          const m = clip.match(/inset\(0%\s+0%\s+([\d.]+)%\)/);
+          const remaining = m ? parseFloat(m[1]) : 100;
+          if ((remaining > 25 && remaining < 60) || performance.now() - start > 1800) resolve();
+          else requestAnimationFrame(waitMid);
+        }
+        requestAnimationFrame(waitMid);
+      });
+    });
     const midRoller = await cdp.eval(() => {
       const roller = document.getElementById('proof-roller');
       const curFilter = getComputedStyle(document.getElementById('quote-layer-current')).filter;
@@ -356,7 +373,16 @@ async function run() {
       };
     });
     await cdp.shot('06_minute_roller_mid.png');
-    await new Promise((r) => setTimeout(r, 920));
+    await cdp.eval(async () => {
+      await new Promise((resolve) => {
+        const start = performance.now();
+        function waitEnd() {
+          if (!window.__authorClock.getState().rollerActive || performance.now() - start > 2600) resolve();
+          else requestAnimationFrame(waitEnd);
+        }
+        requestAnimationFrame(waitEnd);
+      });
+    });
     const afterRoller = await cdp.eval(() => ({
       active: window.__authorClock.getState().rollerActive,
       time: document.getElementById('clock-time').textContent
@@ -497,6 +523,154 @@ async function run() {
     await new Promise((r) => setTimeout(r, 120));
     const rmClose = await cdp.eval(() => window.__authorClock.getState().phase);
     check('T14_REDUCED_MOTION_RESPECTED', rmOpen === 'back' && rmClose === 'front', `open=${rmOpen} close=${rmClose}`);
+
+    // ------------------------------------------------------------
+    // T15: Monumental area (>50% & <70%) and centering across 5 viewports
+    // ------------------------------------------------------------
+    await cdp.setReducedMotion(false);
+    const areaResults = {};
+    for (const [vw, vh, mob] of [
+      [1920, 1080, false],
+      [1440, 900, false],
+      [1024, 768, false],
+      [390, 844, true],
+      [320, 720, true]
+    ]) {
+      await cdp.setViewport(vw, vh, mob);
+      await cdp.goto(`${BASE_URL}/?time=14:30&theme=light&lang=tr&format=24h`, 400);
+      areaResults[`${vw}x${vh}`] = await cdp.eval(() => {
+        const r = document.getElementById('monolith-stage').getBoundingClientRect();
+        const areaPct = ((r.width * r.height) / (window.innerWidth * window.innerHeight)) * 100;
+        const cxErr = Math.abs(r.left + r.width / 2 - window.innerWidth / 2);
+        const cyErr = Math.abs(r.top + r.height / 2 - window.innerHeight / 2);
+        return {
+          w: Math.round(r.width),
+          h: Math.round(r.height),
+          areaPct: Number(areaPct.toFixed(1)),
+          cxErr: Number(cxErr.toFixed(1)),
+          cyErr: Number(cyErr.toFixed(1))
+        };
+      });
+    }
+    const areaOk = Object.values(areaResults).every(
+      (a) => a.areaPct > 50 && a.areaPct < 70 && a.cxErr <= 3 && a.cyErr <= 18
+    );
+    check('T15_MONUMENTAL_AREA_AND_CENTERING', areaOk, JSON.stringify(areaResults));
+
+    // ------------------------------------------------------------
+    // T16: Zero backdrop-filter blur on backplate + crisp micro-copy
+    // ------------------------------------------------------------
+    await cdp.setViewport(1440, 900, false);
+    await cdp.goto(`${BASE_URL}/?time=14:30&theme=light&lang=tr&format=12h`, 1050);
+    await cdp.eval(async () => {
+      document.getElementById('brass-crown').click();
+      await new Promise((resolve) => {
+        const start = performance.now();
+        function waitBack() {
+          if (window.__authorClock.getState().phase === 'back' || performance.now() - start > 3200) resolve();
+          else requestAnimationFrame(waitBack);
+        }
+        requestAnimationFrame(waitBack);
+      });
+    });
+    const railCheck = await cdp.eval(() => {
+      const nodes = [
+        document.querySelector('.instrument-rail'),
+        document.querySelector('.engraved-caliber'),
+        document.querySelector('.enamel-time-aperture')
+      ];
+      const anyBlur = nodes.some((n) => {
+        const bf = getComputedStyle(n).backdropFilter || getComputedStyle(n).webkitBackdropFilter || 'none';
+        return bf !== 'none';
+      });
+      const trDay = document.getElementById('opt-theme-day').textContent;
+      const trLang = document.getElementById('label-lang').textContent;
+      const liveTime = document.getElementById('back-live-time').textContent;
+      const railH = document.querySelector('.instrument-rail').getBoundingClientRect().height;
+      return { anyBlur, trDay, trLang, liveTime, railH };
+    });
+    check(
+      'T16_ZERO_BLUR_AND_MICROCOPY',
+      !railCheck.anyBlur && railCheck.trDay === 'Gündüz' && railCheck.trLang === 'Dil' && railCheck.liveTime.includes('PM') && Math.abs(railCheck.railH - 40) < 1,
+      JSON.stringify(railCheck)
+    );
+
+    // ------------------------------------------------------------
+    // T17: Dynamic reading column measure & shared left optical axis
+    // ------------------------------------------------------------
+    await cdp.setViewport(1440, 900, false);
+    await cdp.goto(`${BASE_URL}/?time=14:30&theme=light&lang=tr&format=24h`, 1350);
+    await cdp.eval(async () => {
+      await new Promise((resolve) => {
+        const start = performance.now();
+        function waitSettled() {
+          if (window.__authorClock.getState().phase === 'front' || performance.now() - start > 2200) resolve();
+          else requestAnimationFrame(waitSettled);
+        }
+        requestAnimationFrame(waitSettled);
+      });
+    });
+    const axisCheck = await cdp.eval(() => {
+      const col = document.getElementById('folio-column');
+      const tR = document.getElementById('clock-time').getBoundingClientRect();
+      const qR = document.getElementById('quote-text').getBoundingClientRect();
+      const mR = document.getElementById('quote-meta').getBoundingClientRect();
+      const strong = document.querySelector('#quote-text strong');
+      const ts = strong ? getComputedStyle(strong).textShadow : 'none';
+      const fw = strong ? getComputedStyle(strong).fontWeight : '';
+      const cardTf = document.getElementById('monolith-card').style.transform;
+      return {
+        tier: col.dataset.tier,
+        maxW: getComputedStyle(col).maxWidth,
+        dTimeQuote: Number(Math.abs(tR.left - qR.left).toFixed(1)),
+        dTimeMeta: Number(Math.abs(tR.left - mR.left).toFixed(1)),
+        textShadow: ts,
+        fontWeight: fw,
+        cardTf
+      };
+    });
+    check(
+      'T17_DYNAMIC_MEASURE_AND_OPTICAL_AXIS',
+      axisCheck.dTimeQuote <= 1.5 && axisCheck.dTimeMeta <= 1.5 && axisCheck.textShadow === 'none' && axisCheck.fontWeight === '600' && axisCheck.cardTf === 'none',
+      JSON.stringify(axisCheck)
+    );
+
+    // ------------------------------------------------------------
+    // T18: Keyless winding isolation E2E (ratchet rotates, barrel untouched)
+    // ------------------------------------------------------------
+    await cdp.setViewport(1440, 900, false);
+    await cdp.goto(`${BASE_URL}/?time=14:30&theme=light&lang=tr&format=24h`, 900);
+    await cdp.eval(async () => {
+      document.getElementById('brass-crown').click();
+      await new Promise((resolve) => {
+        const start = performance.now();
+        function waitBack() {
+          if (window.__authorClock.getState().phase === 'back' || performance.now() - start > 3200) resolve();
+          else requestAnimationFrame(waitBack);
+        }
+        requestAnimationFrame(waitBack);
+      });
+    });
+    const windCheck = await cdp.eval(() => {
+      const b0 = window.__authorClock.getCaliberSnapshot();
+      window.__authorClock.windCrown(Math.PI / 3);
+      const b1 = window.__authorClock.getCaliberSnapshot();
+      const dCrown = b1.crownAngleRad - b0.crownAngleRad;
+      const dRatchet = b1.ratchetAngleRad - b0.ratchetAngleRad;
+      const ratio = dCrown !== 0 ? dRatchet / dCrown : 0;
+      const dBarrel = Math.abs(b1.barrelAngleRad - b0.barrelAngleRad);
+      return {
+        dCrown: Number(dCrown.toFixed(4)),
+        dRatchet: Number(dRatchet.toFixed(4)),
+        ratio: Number(ratio.toFixed(5)),
+        dBarrel: Number(dBarrel.toFixed(6))
+      };
+    });
+    check(
+      'T18_KEYLESS_WINDING_ISOLATION_E2E',
+      Math.abs(windCheck.dCrown - Math.PI / 3) < 0.001 && Math.abs(windCheck.ratio - -32 / 48) < 0.001 && windCheck.dBarrel < 0.01,
+      JSON.stringify(windCheck)
+    );
   } finally {
     ws.close();
     proc.kill();

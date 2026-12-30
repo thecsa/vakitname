@@ -36,9 +36,9 @@ const UI_COPY: Record<
     formatLabel: 'Saat biçimi',
     format24: '24 saat',
     format12: 'AM · PM',
-    langLabel: 'Alıntı dili',
+    langLabel: 'Dil',
     themeLabel: 'Baskı',
-    themeDay: 'Sabah',
+    themeDay: 'Gündüz',
     themeNight: 'Gece',
     crownOpenAria: 'Saat ayarlarını aç',
     crownCloseAria: 'Saat ayarlarını kapat',
@@ -49,7 +49,7 @@ const UI_COPY: Record<
     formatLabel: 'Time format',
     format24: '24-hour',
     format12: 'AM · PM',
-    langLabel: 'Quotes',
+    langLabel: 'Language',
     themeLabel: 'Edition',
     themeDay: 'Daylight',
     themeNight: 'Night',
@@ -125,8 +125,15 @@ function renderQuoteInto(el: HTMLElement, entry: QuoteEntry | null): void {
   el.textContent = '';
   if (!entry) return;
 
+  const tier = getLengthTier(entry.quote);
   const parts = splitHighlight(entry.quote, entry.highlight);
-  el.dataset.tier = getLengthTier(entry.quote);
+  el.dataset.tier = tier;
+  el.dataset.hanging = /^[“"«‘]/.test(entry.quote.trimStart()) ? 'true' : 'false';
+
+  const folioCol = el.closest<HTMLElement>('.folio-column');
+  if (folioCol && el.id === 'quote-text') {
+    folioCol.dataset.tier = tier;
+  }
 
   if (parts.before) {
     el.appendChild(document.createTextNode(parts.before));
@@ -168,6 +175,8 @@ class VakitnameApp {
   private readonly titleEl = document.getElementById('quote-title') as HTMLElement;
   private readonly rollerEl = document.getElementById('proof-roller') as HTMLElement;
   private readonly secondsPipEl = document.getElementById('seconds-pip') as HTMLElement;
+  private readonly slitGlintEl = document.querySelector<HTMLElement>('.slit-glint');
+  private pulseRafId: number | null = null;
 
   // Controls on backplate
   private readonly ctrlFormat = document.getElementById('ctrl-format') as HTMLButtonElement;
@@ -239,6 +248,16 @@ class VakitnameApp {
           this.movement.resize();
           this.movement.start();
           this.ctrlFormat.focus({ preventScroll: true });
+        },
+        onCrownWind: (deltaRad) => {
+          this.movement.windCrown(deltaRad);
+          this.movement.triggerSettingClutch();
+          if (this.slitGlintEl) {
+            this.slitGlintEl.style.opacity = '0.96';
+          }
+        },
+        onPointer: (nx, ny) => {
+          this.movement.setPointer(nx, ny);
         }
       }
     );
@@ -258,6 +277,7 @@ class VakitnameApp {
     this.reverso.playIntro();
     this.scheduleNextMinute();
     this.startSecondsTrack();
+    this.startBeatPulse();
     this.registerServiceWorker();
   }
 
@@ -380,6 +400,7 @@ class VakitnameApp {
 
     this.stageEl.dataset.phase = dayPhase;
     this.scene.setDayPhase(dayPhase);
+    this.scene.setMinutesOfDay(now.getHours() * 60 + now.getMinutes());
     this.updateClockDisplays(now);
 
     try {
@@ -396,7 +417,7 @@ class VakitnameApp {
 
       if (shouldAnimate) {
         if (isTopOfHour) this.scene.pulseHourChime();
-        this.runVandercookRoller(this.currentEntry!, nextEntry!, isTopOfHour ? 1380 : 1150);
+        this.runVandercookRoller(this.currentEntry!, nextEntry!, isTopOfHour ? 1560 : 1320);
       } else {
         renderQuoteInto(this.quoteEl, nextEntry);
         this.authorEl.textContent = nextEntry?.author ?? '';
@@ -427,21 +448,27 @@ class VakitnameApp {
     this.quoteLayerCur.style.clipPath = 'inset(0% 0% 100% 0%)';
     this.rollerEl.classList.add('active');
 
-    const zoneHeight = Math.max(120, this.rollerEl.parentElement?.clientHeight || 220);
+    const zoneEl = this.rollerEl.parentElement;
+    const zoneHeight = Math.max(120, zoneEl?.clientHeight || 220);
+    const quoteTop = Math.max(0, this.quoteEl.offsetTop - 22);
+    const quoteBot = Math.min(zoneHeight - 8, this.quoteEl.offsetTop + this.quoteEl.offsetHeight + 18);
+    const travelStart = Math.max(0, quoteTop);
+    const travelSpan = Math.max(80, quoteBot - travelStart);
     const start = performance.now();
 
     const step = (now: number) => {
       const t = Math.min(1, (now - start) / durationMs);
       // Smooth press-roller ease
       const p = t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
-      const pct = (p * 100).toFixed(2);
-      const invPct = ((1 - p) * 100).toFixed(2);
+      const rollerY = travelStart + p * travelSpan;
+      const pct = Math.max(0, Math.min(100, (rollerY / zoneHeight) * 100)).toFixed(2);
+      const invPct = Math.max(0, Math.min(100, 100 - (rollerY / zoneHeight) * 100)).toFixed(2);
 
       this.quoteLayerOld.style.clipPath = `inset(${pct}% 0% 0% 0%)`;
       this.quoteLayerOld.style.opacity = String((1 - p * 0.55).toFixed(3));
       this.quoteLayerCur.style.clipPath = `inset(0% 0% ${invPct}% 0%)`;
       this.quoteLayerCur.style.transform = `translateY(${((1 - p) * 2.5).toFixed(2)}px)`;
-      this.rollerEl.style.transform = `translateY(${(p * zoneHeight - 5).toFixed(1)}px)`;
+      this.rollerEl.style.transform = `translateY(${(rollerY - 11).toFixed(1)}px)`;
 
       if (t < 1) {
         requestAnimationFrame(step);
@@ -465,6 +492,22 @@ class VakitnameApp {
     };
     updatePip();
     this.secondsIntervalId = window.setInterval(updatePip, 1000);
+  }
+
+  private startBeatPulse(): void {
+    if (this.reverso.isReducedMotion()) return;
+    const tick = (nowMs: number) => {
+      if (document.hidden) {
+        this.pulseRafId = requestAnimationFrame(tick);
+        return;
+      }
+      if (this.reverso.getPhase() === 'front' && this.slitGlintEl) {
+        const beat = this.movement.getBeatPhase(nowMs);
+        this.slitGlintEl.style.opacity = beat.slitGlint.toFixed(2);
+      }
+      this.pulseRafId = requestAnimationFrame(tick);
+    };
+    this.pulseRafId = requestAnimationFrame(tick);
   }
 
   private scheduleNextMinute(): void {
@@ -491,6 +534,26 @@ class VakitnameApp {
         this.manualTimeOverride = hhmm;
         void this.renderNow(false);
       },
+      windCrown: (deltaRad: number) => {
+        this.movement.windCrown(deltaRad);
+      },
+      getCaliberSnapshot: () => {
+        const k = this.movement.getKinematicsSnapshot();
+        return {
+          crownAngleRad: k.crownAngleRad,
+          ratchetAngleRad: k.ratchetAngleRad,
+          barrelAngleRad: k.barrelAngleRad,
+          centerAngleRad: k.centerAngleRad,
+          thirdAngleRad: k.thirdAngleRad,
+          fourthAngleRad: k.fourthAngleRad,
+          escapeAngleRad: k.escapeAngleRad,
+          palletAngleRad: k.palletAngleRad,
+          balanceAngleRad: k.balanceAngleRad,
+          cliquetFlex: k.cliquetFlex,
+          phaseName: k.phaseName,
+          slitGlint: k.slitGlint
+        };
+      },
       getState: () => ({
         phase: this.reverso.getPhase(),
         angleDeg: this.reverso.getAngleDeg(),
@@ -515,6 +578,7 @@ class VakitnameApp {
   public dispose(): void {
     if (this.minuteTimerId !== null) window.clearTimeout(this.minuteTimerId);
     if (this.secondsIntervalId !== null) window.clearInterval(this.secondsIntervalId);
+    if (this.pulseRafId !== null) cancelAnimationFrame(this.pulseRafId);
     this.scene.dispose();
   }
 }

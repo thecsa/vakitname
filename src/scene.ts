@@ -197,7 +197,9 @@ export class HorologyScene {
   private themeCurrent = 0;
   private themeTarget = 0;
   private dayPhase: DayPhase = 'day';
+  private minutesOfDay = 870; // 14:30 default
   private hourChimePulse = 0;
+  private perspPx = 2292;
   private reducedMotion = false;
   private clockStartMs = performance.now();
 
@@ -330,8 +332,8 @@ export class HorologyScene {
     });
     this.standMat = standMat;
 
-    // 1. Machined 14mm optical chassis shell (normalized to 1x1x1 base then scaled to match DOM card)
-    const frameW = 5.4;
+    // 1. Machined 14mm optical chassis shell (exact 1.48:1 ratio matching monumental desktop frame)
+    const frameW = 5.328;
     const frameH = 3.6;
     const depth = 0.28; // ~14mm crisp machined edge profile visible at 90°!
     const outerShape = createRoundedRectShape(frameW, frameH, 0.34);
@@ -361,14 +363,14 @@ export class HorologyScene {
     const grooveMesh = new THREE.Mesh(grooveGeo, trimBrassMat);
     group.add(grooveMesh);
 
-    // Subtle chamfered sapphire edge accent strips on top & bottom
-    const stripGeo = new THREE.BoxGeometry(frameW * 0.72, 0.025, depth + 0.088);
+    // Subtle chamfered sapphire edge accent strips inset behind rounded HTML bezel
+    const stripGeo = new THREE.BoxGeometry(frameW * 0.64, 0.022, depth + 0.06);
     const topStrip = new THREE.Mesh(stripGeo, trimBrassMat);
-    topStrip.position.set(0, frameH / 2 + 0.028, 0);
+    topStrip.position.set(0, frameH / 2 - 0.015, 0);
     group.add(topStrip);
 
     const botStrip = new THREE.Mesh(stripGeo, trimBrassMat);
-    botStrip.position.set(0, -(frameH / 2 + 0.028), 0);
+    botStrip.position.set(0, -(frameH / 2 - 0.015), 0);
     group.add(botStrip);
 
     // 2. Cantilevered Atmos-inspired brass L-stand behind the monolith (desktop visual anchor)
@@ -561,6 +563,10 @@ export class HorologyScene {
     this.dayPhase = phase;
   }
 
+  public setMinutesOfDay(mins: number): void {
+    this.minutesOfDay = ((mins % 1440) + 1440) % 1440;
+  }
+
   public setThemeTarget(dark01: number): void {
     this.themeTarget = Math.max(0, Math.min(1, dark01));
     if (this.reducedMotion) {
@@ -589,13 +595,14 @@ export class HorologyScene {
     this.hourChimePulse = 1.0;
   }
 
-  public syncLayout(width: number, height: number, cardPxW: number, cardPxH: number, isPortrait: boolean): void {
+  public syncLayout(width: number, height: number, cardPxW: number, cardPxH: number, isPortrait: boolean, perspPxOverride?: number): void {
     this.width = Math.max(1, width);
     this.height = Math.max(1, height);
     this.cardPxW = Math.max(1, cardPxW);
     this.cardPxH = Math.max(1, cardPxH);
     this.isPortrait = isPortrait;
-    this.fovDeg = isPortrait ? 36 : width <= 1080 ? 33 : 30;
+    this.perspPx = perspPxOverride ?? Math.max(1150, this.cardPxW * 2.15);
+    this.fovDeg = THREE.MathUtils.radToDeg(2 * Math.atan((this.height / 2) / this.perspPx));
 
     if (!this.renderer || !this.camera || !this.monolithGroup) return;
 
@@ -603,7 +610,6 @@ export class HorologyScene {
     this.camera.fov = this.fovDeg;
     this.camera.aspect = this.width / this.height;
 
-    // Position camera so world units at z=0 match CSS pixel framing tightly
     const camZ = 10.5;
     this.camera.position.set(0, 0, camZ);
     this.camera.updateProjectionMatrix();
@@ -614,7 +620,7 @@ export class HorologyScene {
     const targetW = this.cardPxW * pxToWorld;
     const targetH = this.cardPxH * pxToWorld;
 
-    this.monolithGroup.scale.set(targetW / 5.4, targetH / 3.6, 1.0);
+    this.monolithGroup.scale.set((targetW / 5.328) * 0.985, (targetH / 3.6) * 0.985, 1.0);
     if (this.crownGroup) {
       this.crownGroup.visible = false;
     }
@@ -648,9 +654,12 @@ export class HorologyScene {
     if (this.keyLight) {
       this.keyLight.color.copy(keyCol);
       this.keyLight.intensity = THREE.MathUtils.lerp(1.9, 0.25, d) + this.hourChimePulse * 0.35;
-      const sunX = this.dayPhase === 'golden' ? 5.6 : this.dayPhase === 'dawn' ? -5.8 : -4.2;
+      // Continuous HH:MM solar azimuth (dawn east -> noon overhead -> golden west)
+      const dayFrac = Math.max(0, Math.min(1, (this.minutesOfDay - 300) / 900));
+      const sunX = -6.0 + dayFrac * 12.0;
+      const sunY = 2.6 + Math.sin(dayFrac * Math.PI) * 4.2;
       this.keyLight.position.x = THREE.MathUtils.lerp(sunX, 1.0, d);
-      this.keyLight.position.y = THREE.MathUtils.lerp(5.8, -1.2, d);
+      this.keyLight.position.y = THREE.MathUtils.lerp(sunY, -1.2, d);
     }
 
     if (this.hemiLight) {
@@ -689,9 +698,9 @@ export class HorologyScene {
       this.rubyMat.emissiveIntensity = THREE.MathUtils.lerp(0.28, 0.85, d);
     }
 
-    // Update monolith 3D orientation (synchronized with DOM card)
+    // Update monolith 3D orientation (synchronized with DOM card telephoto pullback)
     const sinHalf = Math.abs(Math.sin(this.flipAngleRad));
-    const nearPlaneCompensation = this.isPortrait ? -1.45 * sinHalf : -0.95 * sinHalf;
+    const nearPlaneCompensation = (this.isPortrait ? -0.25 : -0.24) * sinHalf * 5.328;
     this.monolithGroup.rotation.set(this.tiltX, this.flipAngleRad + this.tiltY, 0);
     this.monolithGroup.position.set(0, 0, this.liftZ * 0.012 + nearPlaneCompensation);
 
@@ -732,7 +741,7 @@ export class HorologyScene {
   }
 
   public getPerspectivePx(): number {
-    return (this.height / 2) / Math.tan(THREE.MathUtils.degToRad(this.fovDeg) / 2);
+    return this.perspPx;
   }
 
   public dispose(): void {

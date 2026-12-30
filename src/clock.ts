@@ -16,7 +16,7 @@ export function getDayPhase(date: Date): DayPhase {
   return 'night';
 }
 
-export function formatDisplayTime(date: Date, format: TimeFormat, lang: Language): string {
+export function formatDisplayTime(date: Date, format: TimeFormat, _lang: Language): string {
   const hours = date.getHours();
   const minutes = String(date.getMinutes()).padStart(2, '0');
 
@@ -26,7 +26,7 @@ export function formatDisplayTime(date: Date, format: TimeFormat, lang: Language
 
   const isPm = hours >= 12;
   const h12 = hours % 12 === 0 ? 12 : hours % 12;
-  const suffix = lang === 'en' ? (isPm ? 'p.m.' : 'a.m.') : (isPm ? 'PM' : 'AM');
+  const suffix = isPm ? 'PM' : 'AM';
   return `${h12}:${minutes} ${suffix}`;
 }
 

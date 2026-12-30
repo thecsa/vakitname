@@ -27,6 +27,21 @@ declare global {
     __authorClock?: {
       triggerMinuteTransition: () => void;
       setTimeOverride: (hhmm: string | null) => void;
+      windCrown: (deltaRad: number) => void;
+      getCaliberSnapshot: () => {
+        crownAngleRad: number;
+        ratchetAngleRad: number;
+        barrelAngleRad: number;
+        centerAngleRad: number;
+        thirdAngleRad: number;
+        fourthAngleRad: number;
+        escapeAngleRad: number;
+        palletAngleRad: number;
+        balanceAngleRad: number;
+        cliquetFlex: number;
+        phaseName: string;
+        slitGlint: number;
+      };
       getState: () => {
         phase: ReversoPhase;
         angleDeg: number;
